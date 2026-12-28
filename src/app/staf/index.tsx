@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Button, Check, Stepper } from '@/components/controls';
@@ -5,6 +6,7 @@ import { BreadRow, CasePhoto, Shelf } from '@/components/evening-parts';
 import { Ink } from '@/components/ink';
 import { Tally } from '@/components/layout';
 import { Pickup } from '@/components/pickup';
+import { ShelfCamera, ShelfPhoto } from '@/components/shelf-camera';
 import { Shell } from '@/components/shell';
 import { T } from '@/components/text';
 import { useEvening } from '@/features/evening/use-evening';
@@ -14,10 +16,12 @@ import { useWide } from '@/theme/use-wide';
 export default function CountShelf() {
   const evening = useEvening();
   const wide = useWide();
-  const { count, countedByHand, offer, donation } = evening.s;
+  const { count, countedByHand, photo, offer, donation } = evening.s;
   const common = { role: 'staf', side: <Pickup /> } as const;
   const main = wide ? { minWidth: 220 } : { flex: 1 };
   const perShelf = wide ? 8 : 6;
+
+  useEffect(() => () => evening.closeCamera(), [evening]);
 
   if (evening.closed) {
     return (
@@ -28,20 +32,24 @@ export default function CountShelf() {
   }
   switch (count) {
     case 'none':
+      if (evening.s.camera === 'shelf') return <ShelfCamera {...common} />;
       return (
         <Shell
           {...common}
           face="mas"
-          say="Foto etalasenya, nanti saya yang hitung."
+          say="Foto dulu etalasenya, ya."
           actions={
             <>
-              <Button label="Pakai foto contoh" onPress={() => evening.takePhoto()} style={main} />
+              <Button label="Buka kamera" onPress={() => evening.openCamera('shelf')} style={main} />
               <Button kind="quiet" label="Hitung sendiri" onPress={() => evening.countByHand()} />
             </>
           }
         >
           <CasePhoto perShelf={perShelf} />
-          <T color={colors.muted}>Foto contoh. Di versi berikutnya, ini kamera.</T>
+          <View style={{ alignItems: 'flex-start', gap: 4 }}>
+            <T color={colors.muted}>Tidak sedang di toko? Coba dengan etalase contoh di atas.</T>
+            <Button kind="pale" label="Pakai foto contoh" onPress={() => evening.takePhoto()} />
+          </View>
         </Shell>
       );
     case 'loading':
@@ -72,10 +80,11 @@ export default function CountShelf() {
         <Shell
           {...common}
           face="mas"
-          say={countedByHand ? 'Isi jumlahnya, ya.' : `Saya lihat ${evening.totalCount} roti. Betul?`}
+          say={photo ? 'Ini fotonya. Isi jumlahnya, ya.' : countedByHand ? 'Isi jumlahnya, ya.' : `Saya lihat ${evening.totalCount} roti. Betul?`}
           compact
           actions={<Button label={`Betul, ${evening.totalCount} roti`} onPress={() => evening.confirmCount()} style={main} />}
         >
+          {photo && <ShelfPhoto photo={photo} note="Hitung otomatis belum dipasang, jadi hitung dari foto ini." />}
           <Trays />
         </Shell>
       );

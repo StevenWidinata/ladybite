@@ -1,7 +1,7 @@
 /**
  * One closing evening at a sample bakery.
  *
- * The camera, AI and payment are simulated here so every screen can be tried.
+ * The AI and payment are simulated here so every screen can be tried.
  * The rules are real: discount limit, price floor, stock and owner approval are
  * checked in code. Later phases move this logic to the server.
  */
@@ -61,6 +61,9 @@ export type Order = {
   type: OfferType;
   offer: Offer;
 };
+export type Photo = { uri: string; width: number; height: number };
+/** The two places that use the camera. Only one can have it at a time. */
+export type CameraUse = 'shelf' | 'pickup';
 export type AgentStep = { tool: string; name: string; result: string; rejected: boolean };
 export type LogEntry = { time: string; who: string; text: string };
 export type Advice = { id: string; from: number; to: number };
@@ -71,6 +74,9 @@ type State = {
   photoFails: boolean;
   count: 'none' | 'loading' | 'failed' | 'review' | 'done';
   countedByHand: boolean;
+  /** A real photo of the shelf. Empty when the sample photo was used. */
+  photo: Photo | null;
+  camera: CameraUse | null;
   products: Product[];
   rules: { maxDiscount: number; floor: number; types: Record<OfferType, boolean> };
   run: { steps: AgentStep[]; done: number; status: 'jalan' | 'siap' | 'buntu' | 'selesai' } | null;
@@ -141,6 +147,8 @@ const freshState = (): State => ({
   photoFails: false,
   count: 'none',
   countedByHand: false,
+  photo: null,
+  camera: null,
   products: [
     product('sobek', 'Roti sobek', 18000, 20, 6),
     product('croissant', 'Croissant', 22000, 24, 8),
@@ -286,10 +294,34 @@ export class Evening {
 
   // ---- staff
 
+  openCamera(use: CameraUse) {
+    this.s.camera = use;
+    this.changed();
+  }
+
+  closeCamera() {
+    if (!this.s.camera) return;
+    this.s.camera = null;
+    this.changed();
+  }
+
+  /** No AI reads real photos yet, so staff count from the picture. */
+  usePhoto(photo: Photo) {
+    if (this.closed || this.s.count === 'loading' || this.s.count === 'done') return;
+    this.s.camera = null;
+    this.countByHand();
+    this.s.photo = photo;
+    this.note('Staf', 'Memotret etalase');
+    this.changed();
+  }
+
+  /** Uses the sample photo, with a simulated count. */
   takePhoto() {
     const s = this.s;
     if (s.count === 'loading' || s.count === 'done') return;
     s.count = 'loading';
+    s.photo = null;
+    s.camera = null;
     this.changed();
     this.later(1500, () => {
       if (s.photoFails) {
@@ -307,6 +339,8 @@ export class Evening {
 
   countByHand() {
     this.s.countedByHand = true;
+    this.s.photo = null;
+    this.s.camera = null;
     this.s.products.forEach((p) => { p.count = 0; });
     this.s.count = 'review';
     this.changed();
@@ -337,8 +371,15 @@ export class Evening {
   recount() {
     if (this.s.offer || this.s.donation) return this.say('Rencana sudah berjalan, hitungan dikunci');
     this.generation++;
-    Object.assign(this.s, { proposal: null, run: null, count: 'none' });
+    Object.assign(this.s, { proposal: null, run: null, count: 'none', photo: null });
     this.changed();
+  }
+
+  /** A scanned QR code can hold anything, so only our own codes are looked up. */
+  scanned(data: string) {
+    if (/^LB-\d+$/i.test(data.trim())) return this.handOver(data);
+    this.say('Itu bukan kode Ladybite');
+    return false;
   }
 
   /** Without a code, takes the first order that is ready. */

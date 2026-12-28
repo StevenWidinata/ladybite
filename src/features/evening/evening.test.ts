@@ -179,4 +179,38 @@ describe('evening', { concurrency: true }, () => {
     assert.equal(e.s.products.at(-1)?.price, 15000);
     assert.equal(rupiah(1234567), 'Rp1.234.567');
   });
+
+  test('a real photo is never counted by the simulated AI', () => {
+    const e = new Evening(0);
+    e.openCamera('shelf');
+    e.usePhoto({ uri: 'data:,', width: 4, height: 3 });
+    assert.equal(e.s.count, 'review');
+    assert.equal(e.totalCount, 0);
+    assert.equal(e.s.camera, null);
+    assert.ok(e.s.photo);
+    e.changeCount('donat', 1);
+    e.confirmCount();
+    e.usePhoto({ uri: 'data:,late', width: 4, height: 3 });
+    assert.equal(e.s.count, 'done', 'a late photo cannot undo a confirmed count');
+    e.recount();
+    assert.equal(e.s.photo, null);
+  });
+
+  test('only our own paid codes can be scanned, and only once', async () => {
+    const e = await counted();
+    e.approve();
+    e.changeCart('pack', 1);
+    const order = e.placeOrder();
+    assert.ok(order);
+    assert.equal(e.scanned(order.code), false, 'not paid yet');
+    e.pay(order.id);
+    await settle();
+    for (const wrong of ['', ' ', 'https://example.com', 'LB-1']) {
+      assert.equal(e.scanned(wrong), false);
+      assert.equal(e.handOver(wrong), false);
+    }
+    assert.equal(order.status, 'dibayar');
+    assert.equal(e.scanned(order.code), true);
+    assert.equal(e.scanned(order.code), false);
+  });
 });
