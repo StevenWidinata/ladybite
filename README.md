@@ -3,7 +3,7 @@
 > **Every bite finds a home.**
 > Agen AI yang membantu toko roti dan kafe kecil mengurangi sisa makanan harian tanpa merusak citra *brand*.
 
-**Status:** 🚧 dalam pengembangan. Fitur dan perintah di bawah adalah rancangan versi lomba dan akan diperbarui seiring kode masuk ke repositori.
+**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. Kamera, agen AI, login, dan pembayaran di dalamnya masih simulasi, sedangkan bagian *server* belum dibuat.
 
 | | |
 |---|---|
@@ -106,13 +106,31 @@ Versi pasti setiap *library* mengikuti `package.json`.
 
 ## Getting Started
 
-> Perintah ini berlaku setelah kode awal aplikasi masuk ke repositori.
+### Mencoba tampilan aplikasi
+
+Belum memerlukan berkas `.env`, Supabase, atau API key.
 
 ```bash
 git clone https://github.com/StevenWidinata/ladybite.git
 cd ladybite
 npm install
 
+npm run web     # buka di browser, tampilan menyesuaikan lebar layar
+npm start       # pindai kode QR dengan Expo Go di HP
+```
+
+Pilih peran di layar pertama. **Mode demo** di layar yang sama dipakai untuk memajukan jam, mencoba foto yang gagal dibaca, atau mengulang dari 19.00.
+
+```bash
+npm test             # aturan toko, stok, dan persetujuan
+npm run typecheck
+```
+
+### Menjalankan versi lengkap
+
+> Perintah ini berlaku setelah bagian *server* masuk ke repositori.
+
+```bash
 # isi kedua berkas .env sebelum lanjut
 cp .env.example .env
 cp supabase/functions/.env.example supabase/functions/.env
@@ -165,4 +183,4 @@ Seluruh data toko, pembeli, dan transaksi pada demo adalah data sintetis.
 
 - Dibuat untuk Tech League 2026 yang diselenggarakan oleh GDGoC IPB.
 - Menggunakan *library* sumber terbuka yang tercantum pada bagian Tech Stack, sesuai lisensi masing-masing.
-- **Deklarasi AI:** Claude dari Anthropic membantu riset ide, penyusunan dokumentasi, dan akan membantu penulisan serta *debugging* kode. Rincian penggunaannya dicantumkan pada Proposal Teknis dan Surat Pernyataan Orisinalitas.
+- **Deklarasi AI:** Claude dari Anthropic membantu riset ide, penyusunan dokumentasi, desain tampilan dan maskot, serta penulisan dan *debugging* kode. Rincian penggunaannya dicantumkan pada Proposal Teknis dan Surat Pernyataan Orisinalitas.
