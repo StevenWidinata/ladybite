@@ -3,7 +3,7 @@
 > **Every bite finds a home.**
 > Agen AI yang membantu toko roti dan kafe kecil mengurangi sisa makanan harian tanpa merusak citra *brand*.
 
-**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. Kamera, agen AI, login, dan pembayaran di dalamnya masih simulasi, sedangkan bagian *server* belum dibuat.
+**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. Kamera untuk memotret etalase dan memindai kode QR sudah berfungsi, tetapi foto asli belum dibaca AI, jadi jumlahnya diisi staf. Agen AI, login, dan pembayaran masih simulasi, sedangkan bagian *server* belum dibuat.
 
 | | |
 |---|---|
@@ -119,7 +119,9 @@ npm run web     # buka di browser, tampilan menyesuaikan lebar layar
 npm start       # pindai kode QR dengan Expo Go di HP
 ```
 
-Pilih peran di layar pertama. **Mode demo** di layar yang sama dipakai untuk memajukan jam, mencoba foto yang gagal dibaca, atau mengulang dari 19.00.
+Pilih peran di layar pertama. **Mode demo** di layar yang sama dipakai untuk memajukan jam, mencoba foto contoh yang gagal dibaca, atau mengulang dari 19.00.
+
+Kamera di browser hanya terbuka lewat `localhost` atau `https`. Pesanan masih tersimpan di satu perangkat, jadi kode QR yang dipindai harus berasal dari pesanan yang dibuat di perangkat yang sama.
 
 ```bash
 npm test             # aturan toko, stok, dan persetujuan
