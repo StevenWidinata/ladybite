@@ -1,0 +1,30 @@
+import { View } from 'react-native';
+
+import { useEvening } from '@/features/evening/use-evening';
+import { colors } from '@/theme/tokens';
+
+import { Button, Check } from './controls';
+import { Block } from './layout';
+import { T } from './text';
+
+/** Lets a judge try any moment of the evening without waiting for it. */
+export function DemoControls() {
+  const evening = useEvening();
+  const { clock, photoFails, member } = evening.s;
+  return (
+    <Block title="Mode demo">
+      <T color={colors.muted}>Data contoh. Kamera, agen, dan pembayaran masih simulasi.</T>
+      <View style={{ gap: 6, marginVertical: 10 }}>
+        <Button
+          kind="pale"
+          label={clock === 0 ? 'Majukan jam ke 20.15' : clock === 1 ? 'Majukan jam ke 21.00' : 'Toko sudah tutup'}
+          onPress={() => evening.advanceClock()}
+        />
+        <Button kind="pale" label="Habiskan penawaran" onPress={() => evening.sellOut()} />
+        <Button kind="pale" label="Ulangi dari 19.00" onPress={() => evening.reset()} />
+      </View>
+      <Check label="Foto gagal dibaca" checked={photoFails} onPress={() => evening.setPhotoFails(!photoFails)} />
+      <Check label="Pembeli sudah terdaftar" checked={member} onPress={() => evening.setMember(!member)} />
+    </Block>
+  );
+}
