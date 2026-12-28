@@ -1,0 +1,8 @@
+/* Web only: native platforms draw their own focus. */
+:focus-visible {
+  outline: 3px solid #1b1512;
+  outline-offset: 2px;
+}
+body {
+  background: #fff;
+}
