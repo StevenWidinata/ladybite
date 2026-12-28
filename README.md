@@ -10,7 +10,7 @@
 | **Kompetisi** | Tech League 2026, cabang *Software Development*, GDGoC IPB |
 | **Tema** | *Agentic Era: Human-AI Collaboration in the Digital Economy* |
 | **Tim** | [ISI: nama tim]. Anggota ada di bagian [Tim](#tim) |
-| **Aplikasi** | [ISI: URL aplikasi] |
+| **Aplikasi** | [ISI: tautan unduh APK Android] |
 | **Video demo** | [ISI: URL video] |
 
 ## Tentang Ladybite
@@ -56,48 +56,53 @@ Aturan *brand*, batas diskon, stok, dan persetujuan diperiksa oleh kode di *serv
 
 ## Dukungan Platform
 
-Ladybite dirancang sebagai *Progressive Web App* (PWA): satu aplikasi yang bisa dibuka di *browser* dan dipasang di perangkat.
+Ladybite adalah aplikasi HP untuk Android dan iPhone dari satu basis kode. Pemilik, staf, dan pembeli memakai aplikasi yang sama dengan tampilan sesuai peran akun.
 
 | Platform | Cara memakai |
 |---|---|
-| **Web** | Buka URL aplikasi di *browser* |
-| **Windows, macOS, Linux** | Buka di Chrome atau Edge, lalu pilih **Install** |
-| **Android** | Buka di Chrome, lalu pilih **Install app** atau **Tambahkan ke layar utama** |
-| **iPhone dan iPad** | Buka di Safari, pilih **Share**, lalu **Add to Home Screen** |
+| **Android** | Unduh dan pasang berkas APK |
+| **iPhone** | Jalankan dari kode sumber saat pengembangan. Distribusi ke perangkat lain memerlukan akun Apple Developer |
 
 ## Tech Stack
 
 | Bagian | Teknologi |
 |---|---|
-| Aplikasi dan API | Next.js 16, React 19, TypeScript |
-| Tampilan | Tailwind CSS 4 |
-| Basis data | PostgreSQL dengan Drizzle ORM |
-| Validasi data | Zod 4 |
+| Aplikasi HP | Expo (React Native), TypeScript |
+| *Server* | Supabase Edge Functions |
+| Basis data, login, dan foto | Supabase (PostgreSQL, Auth, Storage) |
+| Validasi data | Zod |
 | Agen AI | [ISI: model AI, dipilih setelah uji akurasi dan biaya] |
 | Pembayaran | Midtrans Sandbox (mode uji, tanpa uang sungguhan) |
-| *Deployment* | Vercel |
+| Pembuatan APK | EAS Build |
 
 Versi pasti setiap *library* mengikuti `package.json`.
 
 ## Prasyarat Sistem
 
-- Node.js 20.9 atau lebih baru
-- npm
-- PostgreSQL, lokal atau *cloud*
+- Node.js versi LTS dan npm
+- HP Android, atau emulator dari Android Studio
+- Proyek Supabase
 - API key penyedia model AI
 - Akun Midtrans Sandbox untuk mencoba pembayaran
 
 ## Environment Variables
 
-Salin `.env.example` menjadi `.env`, lalu isi nilainya. **Jangan pernah mengunggah `.env` ke repositori.**
+**Jangan pernah mengunggah berkas `.env` ke repositori.**
+
+**Aplikasi.** Salin `.env.example` menjadi `.env`. Nilai berawalan `EXPO_PUBLIC_` ikut terbawa di dalam aplikasi dan bisa dibaca siapa pun, jadi jangan menaruh rahasia di sini.
 
 | Variabel | Kegunaan |
 |---|---|
-| `DATABASE_URL` | Alamat koneksi PostgreSQL |
+| `EXPO_PUBLIC_SUPABASE_URL` | Alamat proyek Supabase |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Kunci publik Supabase |
+
+**Server.** Salin `supabase/functions/.env.example` menjadi `supabase/functions/.env`. Nilai ini hanya disimpan di *server*.
+
+| Variabel | Kegunaan |
+|---|---|
 | `AI_API_KEY` | API key penyedia model AI |
 | `AI_MODEL` | Nama model yang dipakai agen |
 | `MIDTRANS_SERVER_KEY` | *Server key* dari Midtrans Sandbox |
-| `APP_URL` | Alamat aplikasi, misalnya `http://localhost:3000` |
 
 ## Getting Started
 
@@ -107,13 +112,23 @@ Salin `.env.example` menjadi `.env`, lalu isi nilainya. **Jangan pernah mengungg
 git clone https://github.com/StevenWidinata/ladybite.git
 cd ladybite
 npm install
-cp .env.example .env   # isi nilainya dulu sebelum lanjut
-npm run db:migrate
-npm run db:seed
-npm run dev
+
+# isi kedua berkas .env sebelum lanjut
+cp .env.example .env
+cp supabase/functions/.env.example supabase/functions/.env
+
+# siapkan server
+npx supabase login
+npx supabase link
+npx supabase db push --include-seed
+npx supabase secrets set --env-file supabase/functions/.env
+npx supabase functions deploy
+
+# jalankan di HP Android yang tersambung USB, atau di emulator
+npx expo run:android
 ```
 
-Di Windows PowerShell, `cp` juga dapat digunakan. Setelah aplikasi berjalan, buka `http://localhost:3000`.
+Perintah terakhir memerlukan Android Studio (Android SDK) dan JDK.
 
 ## Contoh Penggunaan
 
