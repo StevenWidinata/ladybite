@@ -344,9 +344,9 @@ export class Evening {
   /** Without a code, takes the first order that is ready. */
   handOver(code?: string) {
     const wanted = code?.trim().toUpperCase();
-    const order = wanted ? this.s.orders.find((o) => o.code === wanted) : this.readyOrders[0];
+    const order = wanted !== undefined ? this.s.orders.find((o) => o.code === wanted) : this.readyOrders[0];
     if (!order) {
-      this.say(wanted ? `Kode ${wanted} tidak ditemukan` : 'Belum ada pesanan yang siap diambil');
+      this.say(wanted !== undefined ? `Kode ${wanted} tidak ditemukan` : 'Belum ada pesanan yang siap diambil');
       return false;
     }
     if (order.status !== 'dibayar') {
