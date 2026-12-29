@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { OFFER_TYPES, PARTNER, rupiah, type Plan } from '@/features/evening/evening';
+import { OFFER_TYPES, PARTNER, PARTNER_ADDRESS, PARTNER_NOTE, rupiah, type Plan } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
 import { colors, fonts } from '@/theme/tokens';
 import { useWide } from '@/theme/use-wide';
@@ -87,6 +87,11 @@ export function Nota({ plan, number, time, stamped, onApprove, onReject }: Props
           {free ? PARTNER : plan.perPack > 1 ? rupiah(plan.price) : `Diskon ${plan.discount}%`}
         </T>
       </View>
+      {free && (
+        <T kind="small" color={colors.ink} style={{ marginTop: 8 }}>
+          {PARTNER_ADDRESS}. Dijemput pukul 21.15. ({PARTNER_NOTE})
+        </T>
+      )}
       {(stamped || lean === 'approve') && <Stamp label="ACC" big={big} land={stamped} />}
       {lean === 'reject' && <Stamp label="Tolak" big={big} left />}
     </Animated.View>

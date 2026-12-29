@@ -101,6 +101,9 @@ const PACK_SIZE = 3;
 
 export const SHOP = 'Toko Roti Kenanga';
 export const PARTNER = 'Rumah Singgah Melati';
+/** Made up for the demo, like the partner itself. */
+export const PARTNER_ADDRESS = 'Jl. Melati Ujung No. 7, Bogor';
+export const PARTNER_NOTE = 'Alamat rekaan untuk demo';
 export const OFFER_TYPES: Record<OfferType, string> = {
   pack: 'Paket kejutan',
   closed: 'Penawaran tertutup',
