@@ -1,7 +1,7 @@
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ORDER_STATUS, rupiah } from '@/features/evening/evening';
+import { boxNames, ORDER_STATUS, rupiah } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 
@@ -18,7 +18,7 @@ export function OrderList() {
           <Pressable style={s.order}>
             <View style={{ flex: 1 }}>
               <T kind="display" size={22}>{order.code}</T>
-              <T kind="small">{order.units} roti, {rupiah(order.total)}</T>
+              <T kind="small">{order.boxes ? boxNames(order.boxes) : `${order.units} roti`}, {rupiah(order.total)}</T>
             </View>
             <T kind="small" color={colors.ink}>{ORDER_STATUS[order.status]}</T>
           </Pressable>

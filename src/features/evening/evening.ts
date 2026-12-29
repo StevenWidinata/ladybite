@@ -64,7 +64,11 @@ export type Order = {
   status: OrderStatus;
   type: OfferType;
   offer: Offer;
+  /** For surprise packs: the box numbers the buyer chose. */
+  boxes?: number[];
 };
+/** A numbered surprise box. Its bread is chosen when the order is placed. */
+export type Box = { no: number; status: 'free' | 'taken' | 'picked' };
 export type Photo = { uri: string; width: number; height: number };
 /** The two places that use the camera. Only one can have it at a time. */
 export type CameraUse = 'shelf' | 'pickup';
@@ -90,6 +94,8 @@ type State = {
   donation: { items: Item[]; status: 'dijadwalkan' | 'diserahkan' } | null;
   orders: Order[];
   cart: Record<string, number>;
+  /** Box numbers picked for the surprise packs in the cart. */
+  cartBoxes: number[];
   soldBy: Record<string, number>;
   offerSold: number;
   revenue: number;
@@ -139,6 +145,12 @@ const clockText = (m: number) =>
   `${String(Math.floor(m / 60)).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`;
 export const DESCRIPTION_MAX = 60;
 
+/** "kotak nomor 3", "kotak nomor 2 dan 5", "kotak nomor 1, 2 dan 4". */
+export function boxNames(boxes: number[]) {
+  const list = boxes.length > 1 ? `${boxes.slice(0, -1).join(', ')} dan ${boxes.at(-1)}` : String(boxes[0] ?? '');
+  return `kotak nomor ${list}`;
+}
+
 const nearest500 = (n: number) => Math.round(n / 500) * 500;
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 const sum = <T>(list: T[], pick: (item: T) => number) => list.reduce((t, x) => t + pick(x), 0);
@@ -169,6 +181,7 @@ const freshState = (): State => ({
   donation: null,
   orders: [],
   cart: {},
+  cartBoxes: [],
   soldBy: {},
   offerSold: 0,
   revenue: 0,
@@ -570,6 +583,7 @@ export class Evening {
       };
     }
     s.cart = {};
+    s.cartBoxes = [];
     s.approved = { ...p, at: this.now };
     s.proposal = null;
     if (s.run) s.run.status = 'selesai';
@@ -709,6 +723,37 @@ export class Evening {
     this.changed();
   }
 
+  /** Every box of tonight's surprise pack, numbered from 1. Sold boxes keep their number. */
+  get boxes(): Box[] {
+    const offer = this.s.offer;
+    if (!offer || offer.type !== 'pack') return [];
+    const taken = new Set(this.s.orders
+      .filter((o) => o.offer === offer && o.status !== 'batal' && o.status !== 'kembali')
+      .flatMap((o) => o.boxes ?? []));
+    const free = Math.floor(this.offerLeft / offer.perPack);
+    const last = Math.max(0, ...taken);
+    const list: Box[] = [];
+    for (let no = 1, open = 0; open < free || no <= last; no++) {
+      if (taken.has(no)) list.push({ no, status: 'taken' });
+      else if (open < free) {
+        list.push({ no, status: this.s.cartBoxes.includes(no) ? 'picked' : 'free' });
+        open++;
+      }
+    }
+    return list;
+  }
+
+  /** Picks a box, or puts it back when it was already picked. */
+  pickBox(no: number) {
+    const box = this.boxes.find((b) => b.no === no);
+    if (!box || box.status === 'taken') return;
+    const s = this.s;
+    s.cartBoxes = box.status === 'picked' ? s.cartBoxes.filter((n) => n !== no) : [...s.cartBoxes, no];
+    s.cart.pack = s.cartBoxes.length;
+    if (box.status === 'free') this.say(no % 2 ? `Nomor ${no}? Wah, feelingmu tajam juga.` : `Pilihan bagus! Kotak nomor ${no} kelihatannya jodoh sama kamu.`);
+    else this.changed();
+  }
+
   placeOrder(): Order | null {
     const s = this.s;
     const offer = s.offer;
@@ -720,16 +765,26 @@ export class Evening {
       return null;
     }
     const total = this.cartTotal;
+    const boxes = offer.type === 'pack' ? this.chosenBoxes(s.cart.pack ?? 0) : undefined;
     const items = Object.entries(s.cart).flatMap(([id, qty]) =>
       this.takeStock(offer, qty * offer.perPack, id === 'pack' ? undefined : id));
     const id = this.nextOrder++;
     const order: Order = {
       id, code: `LB-${4170 + id * 37}`, items, units: sum(items, (i) => i.qty), total, status: 'bayar', type: offer.type, offer,
+      ...(boxes && { boxes }),
     };
     s.orders.unshift(order);
     s.cart = {};
+    s.cartBoxes = [];
     this.changed();
     return order;
+  }
+
+  /** The boxes the buyer picked, topped up with the lowest free numbers when the count was set without picking. */
+  private chosenBoxes(count: number) {
+    const picked = this.s.cartBoxes.slice(0, count);
+    const free = this.boxes.filter((b) => b.status === 'free').map((b) => b.no);
+    return [...picked, ...free.slice(0, count - picked.length)].sort((a, b) => a - b);
   }
 
   pay(id: number) {

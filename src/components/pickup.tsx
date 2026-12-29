@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { rupiah } from '@/features/evening/evening';
+import { boxNames, rupiah } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 
@@ -40,7 +40,14 @@ export function Pickup() {
       {evening.readyOrders.map((order) => (
         <View key={order.id} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12, paddingVertical: 8 }}>
           <T kind="display" size={22}>{order.code}</T>
-          <T>{order.units} roti, {rupiah(order.total)}</T>
+          <View style={{ flex: 1 }}>
+            <T>{order.units} roti, {rupiah(order.total)}</T>
+            {order.boxes && (
+              <T kind="small">
+                Isi {boxNames(order.boxes)}: {order.items.map((i) => `${i.qty} ${evening.product(i.id).name}`).join(', ')}
+              </T>
+            )}
+          </View>
         </View>
       ))}
       {scanning ? (

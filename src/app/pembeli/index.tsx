@@ -1,14 +1,14 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Stepper } from '@/components/controls';
 import { PriceList } from '@/components/evening-parts';
 import { Ink } from '@/components/ink';
-import { Row } from '@/components/layout';
 import { OrderList } from '@/components/order-list';
 import { Shell } from '@/components/shell';
+import { SurpriseBox } from '@/components/surprise-box';
 import { T } from '@/components/text';
-import { rupiah, type Offer } from '@/features/evening/evening';
+import { rupiah, type Box, type Offer } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 import { useWide } from '@/theme/use-wide';
@@ -39,6 +39,11 @@ export default function CheapBread() {
     );
   }
 
+  const picked = [...evening.s.cartBoxes].sort((a, b) => a - b);
+  const label = !evening.cartUnits ? (offer.type === 'pack' ? 'Pilih kotak dulu' : 'Pilih jumlah dulu')
+    : offer.type === 'pack' && picked.length === 1 ? `Pesan kotak nomor ${picked[0]}, ${rupiah(evening.cartTotal)}`
+    : offer.type === 'pack' ? `Pesan ${evening.s.cart.pack} kotak, ${rupiah(evening.cartTotal)}`
+    : `Pesan ${evening.cartUnits} roti, ${rupiah(evening.cartTotal)}`;
   const order = () => {
     const placed = evening.placeOrder();
     if (placed) router.push(`/pembeli/pesanan/${placed.id}`);
@@ -51,7 +56,7 @@ export default function CheapBread() {
       side={<><PriceList /><OrderList /></>}
       actions={
         <Button
-          label={evening.cartUnits ? `Pesan ${evening.cartUnits} roti, ${rupiah(evening.cartTotal)}` : 'Pilih jumlah dulu'}
+          label={label}
           onPress={order}
           style={{ flexGrow: 1, maxWidth: 400 }}
         />
@@ -66,26 +71,47 @@ export default function CheapBread() {
 function Packs({ offer }: { offer: Offer }) {
   const evening = useEvening();
   const wide = useWide();
-  const left = Math.floor(evening.offerLeft / offer.perPack);
-  const size = wide ? 128 : 88;
+  const boxes = evening.boxes;
+  const left = boxes.filter((b) => b.status !== 'taken').length;
   return (
-    <View>
-      <View style={[s.bags, wide && { justifyContent: 'flex-start' }]}>
-        {Array.from({ length: Math.min(left, 5) }, (_, i) => (
-          <View key={i} style={{ marginHorizontal: -10, transform: [{ translateY: (i % 2) * 7 }, { rotate: `${[-3, 3, 0][i % 3]}deg` }] }}>
-            <Ink name="bag" width={size} />
-          </View>
-        ))}
-        {!left && <T color={colors.muted}>Sisa roti tidak cukup untuk satu paket.</T>}
+    <View style={{ gap: 16 }}>
+      <T>Setiap kotak berisi {offer.perPack} roti pilihan hari ini. Jenisnya rahasia sampai kamu buka di toko. Pilih nomormu.</T>
+      <View role="group" accessibilityLabel="Kotak kejutan" style={s.boxes}>
+        {boxes.map((box) => <BoxChoice key={box.no} box={box} width={wide ? 116 : 96} />)}
       </View>
+      {!left && <T color={colors.muted}>Sisa roti tidak cukup untuk satu kotak.</T>}
       <View style={s.price}>
         <T kind="display" size={wide ? 58 : 42}>{rupiah(offer.price)}</T>
-        <T>isi {offer.perPack} roti, biasanya <Old value={offer.normalPrice} /></T>
+        <T>per kotak, biasanya <Old value={offer.normalPrice} /></T>
       </View>
-      <Row label="Berapa paket?" note={`Tinggal ${left}`}>
-        <Stepper name="paket kejutan" value={evening.s.cart.pack ?? 0} onChange={(d) => evening.changeCart('pack', d)} />
-      </Row>
+      {!!left && <T kind="small">Tinggal {left} kotak</T>}
     </View>
+  );
+}
+
+function BoxChoice({ box, width }: { box: Box; width: number }) {
+  const evening = useEvening();
+  const taken = box.status === 'taken';
+  const picked = box.status === 'picked';
+  return (
+    <Pressable
+      role="checkbox"
+      aria-checked={picked}
+      aria-disabled={taken}
+      disabled={taken}
+      accessibilityLabel={`Kotak nomor ${box.no}${taken ? ', sudah diambil' : ''}`}
+      onPress={() => evening.pickBox(box.no)}
+      style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
+        s.box,
+        !taken && (hovered || pressed) && { backgroundColor: colors.line },
+        picked && s.boxPicked,
+      ]}
+    >
+      <View style={taken && { opacity: 0.3 }}><SurpriseBox no={box.no} width={width} /></View>
+      <T kind="strong" size={14} color={taken ? colors.muted : colors.ink}>
+        {taken ? 'Sudah diambil' : picked ? 'Pilihanmu' : `Kotak ${box.no}`}
+      </T>
+    </Pressable>
   );
 }
 
@@ -118,7 +144,12 @@ const Old = ({ value }: { value: number }) => (
 );
 
 const s = StyleSheet.create({
-  bags: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 10, paddingBottom: 18 },
+  boxes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  box: {
+    alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingTop: 6, paddingBottom: 8, borderRadius: 3,
+    borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.soft,
+  },
+  boxPicked: { backgroundColor: colors.white, borderColor: colors.ink },
   price: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12 },
   bread: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 },
 });
