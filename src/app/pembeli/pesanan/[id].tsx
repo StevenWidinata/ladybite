@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/controls';
 import { OrderList } from '@/components/order-list';
 import { QrCode } from '@/components/qr-code';
+import { KumSays } from '@/components/kum-says';
 import { Shell } from '@/components/shell';
 import { SurpriseBox } from '@/components/surprise-box';
 import { T } from '@/components/text';
@@ -81,6 +82,16 @@ export default function OrderDetail() {
         )}
         {order.status === 'refund' && <T style={s.center}>Pemilik sedang memeriksa permintaanmu.</T>}
       </View>
+      {order.status === 'dibayar' && (
+        <KumSays
+          lines={order.boxes
+            ? ['Kotakmu aman di rak. Santai saja, kami simpan sampai pukul 21.00.', 'Kotakmu sudah duduk manis menunggumu, sampai pukul 21.00.']
+            : ['Pesananmu aman di rak. Santai saja, kami simpan sampai pukul 21.00.']}
+        />
+      )}
+      {order.status === 'selesai' && (
+        <KumSays lines={['Selamat menikmati! Roti manis untuk orang yang manis juga.', 'Terima kasih sudah mampir. Hati-hati di jalan, ya!']} />
+      )}
       {note && <Surprise order={order} letter={note} />}
     </Shell>
   );

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Stepper } from '@/components/controls';
 import { PriceList } from '@/components/evening-parts';
 import { Ink } from '@/components/ink';
+import { KumSays } from '@/components/kum-says';
 import { OrderList } from '@/components/order-list';
 import { Shell } from '@/components/shell';
 import { SurpriseBox } from '@/components/surprise-box';
@@ -33,6 +34,14 @@ export default function CheapBread() {
         side={<OrderList />}
         actions={membersOnly && <Button label="Daftar jadi pelanggan" onPress={() => evening.join()} style={{ flexGrow: 1, maxWidth: 400 }} />}
       >
+        {offer?.status === 'habis' && (
+          <KumSays
+            lines={[
+              `Yah, ${offer.type === 'pack' ? 'kotak' : 'roti'} malam ini sudah dijemput semua. Besok kami siapkan lagi untukmu, ya.`,
+              'Kamu telat sedikit, tapi kami senang kamu datang. Sampai besok malam!',
+            ]}
+          />
+        )}
         {membersOnly && <T>Daftarnya gratis. Setelah itu kamu bisa lihat semua penawaran menjelang tutup.</T>}
         <PriceList large />
       </Shell>
@@ -62,6 +71,7 @@ export default function CheapBread() {
         />
       }
     >
+      <KumSays lines={['Selamat malam, orang baik! Roti kami sudah menunggu dijemput.', 'Roti pilihan hari ini sudah siap menemani malammu.']} />
       {offer.type === 'pack' ? <Packs offer={offer} /> : <Breads offer={offer} />}
       <T color={colors.muted}>Ambil di toko sebelum pukul 21.00.</T>
     </Shell>
@@ -77,7 +87,7 @@ function Packs({ offer }: { offer: Offer }) {
     <View style={{ gap: 16 }}>
       <T>Setiap kotak berisi {offer.perPack} roti pilihan hari ini. Jenisnya rahasia sampai kamu buka di toko. Pilih nomormu.</T>
       <View role="group" accessibilityLabel="Kotak kejutan" style={s.boxes}>
-        {boxes.map((box) => <BoxChoice key={box.no} box={box} width={wide ? 116 : 96} />)}
+        {boxes.map((box) => <BoxChoice key={box.no} box={box} width={wide ? 116 : 86} />)}
       </View>
       {!left && <T color={colors.muted}>Sisa roti tidak cukup untuk satu kotak.</T>}
       <View style={s.price}>

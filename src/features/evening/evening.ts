@@ -801,7 +801,9 @@ export class Evening {
       order.status = 'dibayar';
       this.s.revenue += order.total;
       this.note('Pembeli', `Membayar ${order.units} roti, kode ${order.code}`);
-      this.say('Pembayaran uji berhasil');
+      this.say(order.boxes
+        ? 'Pembayaran uji berhasil. Yeay! Kotakmu resmi punya pemilik baru.'
+        : `Pembayaran uji berhasil. Terima kasih! Kamu baru saja bikin ${order.units} roti bahagia.`);
     }, 900 * this.speed);
   }
 
