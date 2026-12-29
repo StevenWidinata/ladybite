@@ -6,8 +6,10 @@
  * checked in code. Later phases move this logic to the server.
  */
 
+import { guessBread, type BreadIcon } from './breads.ts';
+
+export type { BreadIcon } from './breads.ts';
 export type OfferType = 'pack' | 'closed' | 'donate' | 'open';
-export type BreadIcon = 'sobek' | 'croissant' | 'donat' | 'cokelat' | 'polos';
 export type RejectReason = 'disc' | 'type' | 'donate' | 'sell';
 export type OrderStatus = 'bayar' | 'proses' | 'dibayar' | 'refund' | 'kembali' | 'selesai' | 'batal';
 export type UnitStatus = 'offer' | 'donate' | 'risk' | 'base' | 'sold';
@@ -17,6 +19,8 @@ export type Product = {
   id: string;
   icon: BreadIcon;
   name: string;
+  /** Optional, for names that do not say what the bread is, like "Roti awan". */
+  description?: string;
   price: number;
   made: number;
   /** What the photo count returns. */
@@ -133,6 +137,8 @@ export const rupiah = (n: number) =>
   (n < 0 ? '-' : '') + 'Rp' + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const clockText = (m: number) =>
   `${String(Math.floor(m / 60)).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`;
+export const DESCRIPTION_MAX = 60;
+
 const nearest500 = (n: number) => Math.round(n / 500) * 500;
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 const sum = <T>(list: T[], pick: (item: T) => number) => list.reduce((t, x) => t + pick(x), 0);
@@ -646,8 +652,10 @@ export class Evening {
     this.changed();
   }
 
-  addProduct(rawName: string, rawPrice: string) {
+  /** Without an icon, Pak Kum guesses one from the name and description. */
+  addProduct(rawName: string, rawPrice: string, rawDescription = '', icon?: BreadIcon) {
     const name = rawName.trim().slice(0, 24);
+    const description = rawDescription.trim().replace(/\s+/g, ' ').slice(0, DESCRIPTION_MAX);
     const price = Number(rawPrice.replace(/\D/g, ''));
     if (!name) {
       this.say('Tulis nama roti dulu');
@@ -658,7 +666,11 @@ export class Evening {
       return false;
     }
     this.s.products.push({
-      id: `baru-${this.nextProduct++}`, icon: 'polos', name, price, made: 10, seen: 0, count: 0, fit: true, expected: 2, active: true,
+      id: `baru-${this.nextProduct++}`,
+      icon: icon ?? guessBread(name, description)?.icon ?? 'polos',
+      name,
+      ...(description && { description }),
+      price, made: 10, seen: 0, count: 0, fit: true, expected: 2, active: true,
     });
     this.say(`${name} ditambahkan`);
     return true;
