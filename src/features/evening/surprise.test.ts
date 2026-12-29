@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { boxNames, Evening } from './evening.ts';
+import { clues, letter } from './surprise.ts';
 
 const settle = () => new Promise((done) => setTimeout(done, 400));
 
@@ -84,5 +85,46 @@ describe('numbered surprise boxes', { concurrency: true }, () => {
     assert.equal(boxNames([3]), 'kotak nomor 3');
     assert.equal(boxNames([2, 5]), 'kotak nomor 2 dan 5');
     assert.equal(boxNames([1, 2, 4]), 'kotak nomor 1, 2 dan 4');
+  });
+});
+
+describe('what Bu Kum writes in a surprise box', () => {
+  test('clues only say what is true for the bread inside', () => {
+    assert.deepEqual(clues(['sobek', 'croissant', 'donat']), [
+      'Ada yang bertabur di atasnya.',
+      'Salah satunya paling enak dihangatkan sebentar.',
+      'Semuanya manis, cocok untuk teman minum teh.',
+    ]);
+    assert.ok(clues(['sosis', 'donat', 'sobek']).includes('Ada yang manis, ada yang gurih. Pas untuk sarapan besok.'));
+    assert.ok(!clues(['sobek', 'polos', 'tawar']).some((c) => c.includes('isian')), 'no filling, no filling clue');
+    assert.deepEqual(clues([]), ['Isinya roti pilihan hari ini.']);
+  });
+
+  test('a clue never names the bread', () => {
+    const all = clues(['sobek', 'cokelat', 'keju', 'sosis', 'croissant', 'donat', 'klepon']).join(' ').toLowerCase();
+    for (const name of ['sobek', 'cokelat', 'keju', 'sosis', 'croissant', 'donat', 'klepon']) assert.ok(!all.includes(name), name);
+  });
+
+  test('each order keeps its own letter, with its real box numbers', () => {
+    const shop = 'Toko Roti Kenanga';
+    assert.equal(letter({ orderId: 4, boxes: [3], boxCount: 5, shop }).say, 'Kotak nomor 3 milikmu!');
+    assert.deepEqual(letter({ orderId: 4, boxes: [3], boxCount: 5, shop }), letter({ orderId: 4, boxes: [3], boxCount: 5, shop }));
+    assert.match(letter({ orderId: 2, boxes: [3], boxCount: 5, shop }).body, /^Dari 5 kotak, kamu memilih nomor 3,/);
+    assert.match(letter({ orderId: 2, boxes: [1], boxCount: 1, shop }).body, /^Kamu memilih kotak nomor 1,/);
+    assert.equal(letter({ orderId: 3, boxes: [2, 5], boxCount: 5, shop }).say, 'Kotak nomor 2 dan 5 menunggumu!');
+    assert.equal(letter({ orderId: 3, boxes: [2], boxCount: 5, shop }).hi, 'Terima kasih, sahabat Kenanga!');
+  });
+
+  test('no letter makes the bread sound unsold', () => {
+    for (let id = 0; id < 4; id++) {
+      const text = Object.values(letter({ orderId: id, boxes: [1], boxCount: 3, shop: 'Toko Roti Kenanga' })).join(' ').toLowerCase();
+      assert.doesNotMatch(text, /buang|selamatkan|penyelamat|sisa|tidak laku|kurang laku/);
+    }
+  });
+
+  test('a paid box remembers how many boxes there were', async () => {
+    const e = await packs();
+    e.pickBox(2);
+    assert.equal(e.placeOrder()?.boxCount, 5);
   });
 });

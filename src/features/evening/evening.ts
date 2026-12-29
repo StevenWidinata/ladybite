@@ -66,6 +66,8 @@ export type Order = {
   offer: Offer;
   /** For surprise packs: the box numbers the buyer chose. */
   boxes?: number[];
+  /** How many boxes the pack had when the buyer chose. */
+  boxCount?: number;
 };
 /** A numbered surprise box. Its bread is chosen when the order is placed. */
 export type Box = { no: number; status: 'free' | 'taken' | 'picked' };
@@ -766,12 +768,13 @@ export class Evening {
     }
     const total = this.cartTotal;
     const boxes = offer.type === 'pack' ? this.chosenBoxes(s.cart.pack ?? 0) : undefined;
+    const boxCount = this.boxes.length;
     const items = Object.entries(s.cart).flatMap(([id, qty]) =>
       this.takeStock(offer, qty * offer.perPack, id === 'pack' ? undefined : id));
     const id = this.nextOrder++;
     const order: Order = {
       id, code: `LB-${4170 + id * 37}`, items, units: sum(items, (i) => i.qty), total, status: 'bayar', type: offer.type, offer,
-      ...(boxes && { boxes }),
+      ...(boxes && { boxes, boxCount }),
     };
     s.orders.unshift(order);
     s.cart = {};
