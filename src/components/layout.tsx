@@ -7,21 +7,27 @@ import { T } from './text';
 
 import { colors } from '@/theme/tokens';
 
-export function Block({ title, children }: { title: string; children: ReactNode }) {
+export function Block({ title, help, children }: { title: string; help?: ReactNode; children: ReactNode }) {
   return (
     <View>
-      <T kind="bold" role="heading" aria-level={2} style={{ marginBottom: 6 }}>{title}</T>
+      <View style={s.label}>
+        <T kind="bold" role="heading" aria-level={2} style={{ marginBottom: 6 }}>{title}</T>
+        {help}
+      </View>
       {children}
     </View>
   );
 }
 
 /** Label on the left, control or value on the right. */
-export function Row({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
+export function Row({ label, note, help, children }: { label: string; note?: string; help?: ReactNode; children: ReactNode }) {
   return (
     <View style={s.row}>
       <View style={{ flex: 1 }}>
-        <T>{label}</T>
+        <View style={s.label}>
+          <T>{label}</T>
+          {help}
+        </View>
         {note && <T kind="small">{note}</T>}
       </View>
       {children}
@@ -46,5 +52,6 @@ export function Tally({ n, scale = 0.38, color = colors.ink }: { n: number; scal
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 58 },
+  label: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tally: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1 },
 });
