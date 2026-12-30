@@ -138,7 +138,7 @@ function Breads({ offer }: { offer: Offer }) {
             note={(
               <>
                 {p.description && <T kind="small">{p.description}</T>}
-                <T kind="label" color={colors.leafDark}>{rupiah(evening.discounted(p, offer.discount))} <Old value={p.price} /></T>
+                <T kind="label" color={colors.leafDark}>{rupiah(evening.offerPrice(offer, p.id))} <Old value={evening.normalPriceIn(offer, p.id)} /></T>
                 <T kind="small">Sisa {item.left}</T>
               </>
             )}
