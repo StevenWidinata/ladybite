@@ -272,4 +272,3 @@ Seluruh data toko, pembeli, dan transaksi pada demo adalah data sintetis.
 - Dibuat untuk Tech League 2026 yang diselenggarakan oleh GDGoC IPB.
 - Menggunakan *library* sumber terbuka yang tercantum pada bagian Tech Stack, sesuai lisensi masing-masing.
 - Halaman unduh memakai three.js dan Lenis (MIT), serta huruf Agbalumo dan Gantari (SIL Open Font License 1.1).
-- **Deklarasi AI:** Claude dari Anthropic membantu riset ide, penyusunan dokumentasi, desain tampilan dan maskot, serta penulisan dan *debugging* kode. Rincian penggunaannya dicantumkan pada Proposal Teknis dan Surat Pernyataan Orisinalitas.
