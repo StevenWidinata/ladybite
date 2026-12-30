@@ -11,6 +11,8 @@ const MAX_PLAN_BODY = 20_000;
 const MAX_PHOTO_BODY = 3_000_000;
 const RUN_TIMEOUT = 90_000;
 const MINUTE = 60_000;
+/** Everyone behind one Wi-Fi shares an address, so this leaves room for a few people trying the demo together. */
+export const PER_MINUTE = 15;
 
 const amount = z.number().int().min(0).max(9_999);
 const offerType = z.enum(['pack', 'closed', 'donate', 'open']);
@@ -49,7 +51,7 @@ type Options = {
 };
 
 /** `ip` must come from the connection or a trusted proxy, never straight from a header. */
-export function createHandler({ models, origins, perMinute = 6, allow }: Options) {
+export function createHandler({ models, origins, perMinute = PER_MINUTE, allow }: Options) {
   const recent = new Map<string, number[]>();
   const tooMany = (ip: string) => {
     const now = Date.now();
