@@ -980,7 +980,8 @@ export class Evening {
       this.s.soldBy[biggest.id] = (this.s.soldBy[biggest.id] ?? 0) + 1;
       this.s.offerSold++;
     }
-    if (!this.offerLeft) offer.status = 'habis';
+    // A few loose bread are not enough for one more box, so buyers see it as sold out.
+    if (this.offerLeft < offer.perPack) offer.status = 'habis';
     return Object.entries(taken).map(([id, qty]) => ({ id, qty }));
   }
 
@@ -1030,6 +1031,9 @@ export class Evening {
         s.offer.status = 'habis';
         this.note('Agen', 'Penawaran habis terjual');
       }
+    } else if (s.offer?.status === 'habis' && this.offerLeft && !s.donation) {
+      // Every box is gone, but the bread that did not fit in one still needs a plan.
+      void this.think();
     } else if (s.count === 'done' && !s.offer && !s.donation && this.atRisk) void this.think();
   }
 
