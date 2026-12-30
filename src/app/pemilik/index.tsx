@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/controls';
 import { AgentSteps, Reasons, Shelf, ShopLog, Tomorrow } from '@/components/evening-parts';
-import { Block, Tally } from '@/components/layout';
+import { Figures, Note, Tally } from '@/components/layout';
 import { Nota } from '@/components/nota';
 import { Shell } from '@/components/shell';
 import { T } from '@/components/text';
@@ -19,11 +19,11 @@ export default function OwnerTonight() {
   if (evening.refunds.length) return <Refunds />;
   switch (evening.phase) {
     case 'wait':
-      return <Shell role="pemilik" face="pak" say="Etalase belum dihitung. Suruh staf memotret dulu, ya." side={<ShopLog />}><Shelf large /></Shell>;
+      return <Shell role="pemilik" face="pak" title="Etalase belum dihitung. Minta staf memotretnya dulu, ya." side={<ShopLog />}><Shelf /></Shell>;
     case 'think':
-      return <Shell role="pemilik" face="capek" say="Sebentar. Saya pikirkan dulu." side={<Shelf />}><AgentSteps /></Shell>;
+      return <Shell role="pemilik" face="pak" title="Sebentar, saya pikirkan dulu." side={<Shelf />}><AgentSteps /></Shell>;
     case 'calm':
-      return <Shell role="pemilik" face="senang" say="Santai. Sisa roti malam ini biasanya laku semua." side={<ShopLog />}><Shelf large /></Shell>;
+      return <Shell role="pemilik" face="senang" title="Santai. Sisa roti malam ini biasanya laku semua." side={<ShopLog />}><Shelf /></Shell>;
     case 'proposal':
       return <Proposal />;
     case 'stuck':
@@ -51,27 +51,17 @@ function Proposal() {
     <Shell
       role="pemilik"
       face={plan.type === 'donate' ? 'mbah' : 'pak'}
-      say={say}
+      title={say}
       side={<><Shelf /><AgentSteps /></>}
       actions={
         <>
-          <Button label="ACC" onPress={() => evening.approve()} style={wide ? { minWidth: 220 } : { flex: 1 }} />
-          <Button kind="quiet" label="Ubah" onPress={() => router.push('/pemilik/ubah')} />
-          <Button kind="quiet" label="Tolak" onPress={() => router.push('/pemilik/tolak')} />
+          <Button label={`ACC ${plan.units} roti`} onPress={() => evening.approve()} style={wide ? { minWidth: 220 } : { flexGrow: 1 }} />
+          <Button kind="pale" label="Ubah" onPress={() => router.push('/pemilik/ubah')} />
+          <Button kind="pale" label="Tolak" onPress={() => router.push('/pemilik/tolak')} />
         </>
       }
     >
-      <View style={{ gap: 8 }}>
-        <Nota
-          key={plan.id}
-          plan={plan}
-          number={plan.id}
-          time={evening.now}
-          onApprove={() => evening.approve()}
-          onReject={() => router.push('/pemilik/tolak')}
-        />
-        {!wide && <T kind="small" style={{ textAlign: 'center' }}>Geser kanan untuk ACC, kiri untuk menolak</T>}
-      </View>
+      <Nota plan={plan} number={plan.id} time={evening.now} />
       <Reasons plan={plan} />
       {!wide && <AgentSteps />}
     </Shell>
@@ -85,12 +75,12 @@ function Stuck() {
     <Shell
       role="pemilik"
       face="panik"
-      say="Aturannya terlalu ketat. Saya tidak bisa apa-apa."
+      title="Aturannya terlalu ketat, jadi belum ada usulan yang boleh."
       side={<Shelf />}
       actions={
         <>
           <Button label="Longgarkan aturan" onPress={() => router.replace('/pemilik/aturan')} style={{ flexGrow: 1, maxWidth: 320 }} />
-          <Button kind="quiet" label="Coba lagi" onPress={() => void evening.think()} />
+          <Button kind="pale" label="Coba lagi" onPress={() => void evening.think()} />
         </>
       }
     >
@@ -116,19 +106,19 @@ function Failed() {
     <Shell
       role="pemilik"
       face="panik"
-      say="Aduh, AI-nya macet."
+      title="AI-nya sedang macet. Tokomu tetap bisa jalan."
       side={<Shelf />}
       actions={
         <>
           <Button label="Coba lagi" onPress={() => void evening.think()} style={{ flexGrow: 1, maxWidth: 320 }} />
-          <Button kind="quiet" label="Rencana cadangan" onPress={() => evening.useBackupPlan()} />
+          <Button kind="pale" label="Rencana cadangan" onPress={() => evening.useBackupPlan()} />
         </>
       }
     >
-      <View style={{ gap: 8 }} role="alert">
+      <Note tone="bad" alert>
         <T>{failures[evening.s.run?.error ?? 'invalid']}</T>
         <T color={colors.muted}>Rencana cadangan dibuat dari aturan toko tanpa AI, dan tetap menunggu ACC darimu.</T>
-      </View>
+      </Note>
       {!!evening.s.run?.steps.length && <AgentSteps />}
     </Shell>
   );
@@ -141,29 +131,28 @@ function Running() {
     : offer?.status === 'habis' ? 'Habis semua. Malam ini tidak ada yang mubazir.'
     : 'Sudah tayang. Nanti saya cek lagi.';
   return (
-    <Shell role="pemilik" face={donation ? 'mbah' : 'senang'} say={say} side={<><Shelf /><AgentSteps /></>}>
+    <Shell role="pemilik" face={donation ? 'mbah' : 'senang'} title={say} side={<><Shelf /><AgentSteps /></>}>
       {approved && <Nota key={approved.id} plan={approved} number={approved.id} time={approved.at} stamped />}
       {donation && (
-        <Block title="Penerima donasi">
-          <T kind="strong">{PARTNER}</T>
+        <Note title={PARTNER}>
           <T>{PARTNER_ADDRESS}</T>
-          <T style={{ marginTop: 6 }}>
+          <T>
             {donation.status === 'diserahkan'
               ? `${evening.donated} roti sudah dijemput.`
               : `Dijemput pukul 21.15. Siapkan ${evening.donated} roti di kasir.`}
           </T>
           <T kind="small">{PARTNER_NOTE}.</T>
-        </Block>
+        </Note>
       )}
       {offer && (
-        <Block title={offer.status === 'habis' ? 'Habis terjual' : 'Sudah terjual'}>
-          {evening.soldFromOffer > 0 && <Tally n={evening.soldFromOffer} scale={0.85} color={colors.red} />}
-          <T style={{ marginTop: 6 }}>
+        <Note tone={evening.soldFromOffer ? 'good' : 'plain'} title={offer.status === 'habis' ? 'Habis terjual' : 'Sudah terjual'}>
+          {evening.soldFromOffer > 0 && <Tally n={evening.soldFromOffer} scale={0.5} color={colors.leafDark} />}
+          <T>
             {evening.soldFromOffer
               ? `${evening.soldFromOffer} dari ${offer.units} roti, ${rupiah(revenue)} masuk`
               : `Belum ada yang pesan dari ${offer.units} roti`}
           </T>
-        </Block>
+        </Note>
       )}
     </Shell>
   );
@@ -172,7 +161,6 @@ function Running() {
 function Closed() {
   const evening = useEvening();
   const { count, offerSold, revenue, adviceStatus } = evening.s;
-  const wide = useWide();
   const wasted = evening.wasted;
   const good = count === 'done' && !wasted;
   const say = count !== 'done' ? 'Hari ini etalasenya tidak dihitung.'
@@ -185,21 +173,13 @@ function Closed() {
     <Shell
       role="pemilik"
       face={good ? 'senang' : 'capek'}
-      say={say}
-      compact
+      title={say}
       side={<ShopLog />}
       actions={adviceStatus === 'usulan'
         ? <Button label="ACC produksi besok" onPress={() => evening.approveAdvice()} style={{ flexGrow: 1, maxWidth: 560 }} />
         : <Button label="Mulai malam berikutnya" onPress={() => evening.startNextNight()} style={{ flexGrow: 1, maxWidth: 560 }} />}
     >
-      <View style={s.recap}>
-        {recap.map(([label, value]) => (
-          <View key={label} style={[s.figure, wide && s.figureWide]}>
-            <T kind="small" size={15}>{label}</T>
-            <T kind="display" size={38}>{value}</T>
-          </View>
-        ))}
-      </View>
+      <Figures items={recap} />
       <Tomorrow />
       {adviceStatus === 'acc' && <T color={colors.muted}>Produksi besok sudah disimpan.</T>}
     </Shell>
@@ -209,25 +189,21 @@ function Closed() {
 function Refunds() {
   const evening = useEvening();
   return (
-    <Shell role="pemilik" face="panik" say="Ada yang minta uangnya balik. Boleh?" side={<><Shelf /><ShopLog /></>}>
+    <Shell role="pemilik" title="Pembeli minta uangnya kembali" side={<><Shelf /><ShopLog /></>}>
       {evening.refunds.map((order) => (
-        <View key={order.id} style={s.slip}>
-          <T kind="display" size={36} role="heading" aria-level={2}>{order.code}</T>
+        <Note key={order.id}>
+          <T kind="heading" role="heading" aria-level={2}>{order.code}</T>
           <T>{order.units} roti, {rupiah(order.total)} dikembalikan ke pembeli</T>
           <View style={s.pair}>
             <Button label="ACC refund" onPress={() => evening.decideRefund(order.id, true)} style={{ flexGrow: 1 }} />
-            <Button kind="quiet" label="Tolak refund" onPress={() => evening.decideRefund(order.id, false)} />
+            <Button kind="pale" label="Tolak refund" onPress={() => evening.decideRefund(order.id, false)} />
           </View>
-        </View>
+        </Note>
       ))}
     </Shell>
   );
 }
 
 const s = StyleSheet.create({
-  recap: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
-  figure: { minWidth: '50%' },
-  figureWide: { flexGrow: 1, minWidth: '20%' },
-  slip: { backgroundColor: colors.soft, padding: 20, gap: 10, maxWidth: 520 },
-  pair: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
 });

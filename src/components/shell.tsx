@@ -1,160 +1,102 @@
 import { Redirect, usePathname, useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SHOP } from '@/features/evening/evening';
 import { useAccount, useEvening } from '@/features/evening/use-evening';
-import { colors } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 import { useRoomy, useWide } from '@/theme/use-wide';
 
-import { Ink } from './ink';
+import { ClosingTime } from './closing-time';
+import { Icon, type IconName } from './icon';
+import { KumHead, type Face } from './kum';
+import { Note } from './layout';
 import { T } from './text';
 import { Toast } from './toast';
 
-import buKum from '@assets/ui/bu-kum.png';
-import dekKum from '@assets/ui/dek-kum.png';
-import masKum from '@assets/ui/mas-kum.png';
-import mbahKum from '@assets/ui/mbah-kum.png';
-import pakKumCapek from '@assets/ui/pak-kum-capek.png';
-import pakKumPanik from '@assets/ui/pak-kum-panik.png';
-import pakKumSenang from '@assets/ui/pak-kum-senang.png';
-import pakKum from '@assets/ui/pak-kum.png';
-
-/** `ratio` is width / height of the trimmed picture. */
-const faces = {
-  pak: { source: pakKum, name: 'Pak Kum', ratio: 398 / 640, phone: 232 },
-  capek: { source: pakKumCapek, name: 'Pak Kum yang lelah', ratio: 617 / 640, phone: 196 },
-  panik: { source: pakKumPanik, name: 'Pak Kum yang panik', ratio: 559 / 640, phone: 204 },
-  senang: { source: pakKumSenang, name: 'Pak Kum yang senang', ratio: 582 / 640, phone: 208 },
-  bu: { source: buKum, name: 'Bu Kum', ratio: 485 / 640, phone: 214 },
-  dek: { source: dekKum, name: 'Dek Kum', ratio: 415 / 640, phone: 226 },
-  mas: { source: masKum, name: 'Mas Kum', ratio: 389 / 640, phone: 230 },
-  mbah: { source: mbahKum, name: 'Mbah Kum yang tertidur', ratio: 640 / 585, phone: 172 },
-} satisfies Record<string, { source: ImageSourcePropType; name: string; ratio: number; phone: number }>;
-
-export type Face = keyof typeof faces;
 export type Role = 'pemilik' | 'staf' | 'pembeli';
 /** The owner can also stand in for staff. */
 export const mayOpen = (mine: Role, role: Role) => mine === role || (mine === 'pemilik' && role === 'staf');
+
 type Tab = {
   href: Href & string;
   label: string;
+  icon: IconName;
   also?: string[];
-  /** Phones have room for five, so there this page hides behind the tab with this address. */
+  /** On phones this page hides behind the tab with this address. */
   phoneUnder?: string;
   phoneLabel?: string;
 };
 
 const tabs: Record<Role, Tab[]> = {
   pemilik: [
-    { href: '/pemilik', label: 'Malam ini', also: ['/pemilik/ubah', '/pemilik/tolak'] },
-    { href: '/pemilik/catatan', label: 'Catatan' },
-    { href: '/pemilik/dampak', label: 'Dampak' },
-    { href: '/pemilik/aturan', label: 'Aturan', phoneLabel: 'Toko' },
-    { href: '/pemilik/roti', label: 'Roti', phoneUnder: '/pemilik/aturan' },
+    { href: '/pemilik', label: 'Malam ini', icon: 'tonight', also: ['/pemilik/ubah', '/pemilik/tolak'] },
+    { href: '/pemilik/catatan', label: 'Catatan', icon: 'notes' },
+    { href: '/pemilik/dampak', label: 'Dampak', icon: 'impact' },
+    { href: '/pemilik/aturan', label: 'Aturan', phoneLabel: 'Toko', icon: 'shop' },
+    { href: '/pemilik/roti', label: 'Roti', icon: 'bread', phoneUnder: '/pemilik/aturan' },
   ],
   staf: [
-    { href: '/staf', label: 'Hitung' },
-    { href: '/staf/ambil', label: 'Pengambilan' },
+    { href: '/staf', label: 'Hitung', icon: 'camera' },
+    { href: '/staf/ambil', label: 'Pengambilan', icon: 'ticket' },
   ],
   pembeli: [
-    { href: '/pembeli', label: 'Roti murah' },
-    { href: '/pembeli/pesanan', label: 'Pesanan' },
+    { href: '/pembeli', label: 'Roti murah', icon: 'bread' },
+    { href: '/pembeli/pesanan', label: 'Pesanan', icon: 'bag' },
   ],
 };
 
 type Props = {
   role?: Role;
-  face: Face;
-  /** What the character says. It is the heading of the screen. */
-  say: string;
-  /** Shorter yellow area on phones, for screens with a lot of work. */
-  compact?: boolean;
-  /** The decision. Stays in reach at the bottom on phones. */
+  /** The heading of the screen. With a face, that character says it. */
+  title: string;
+  /** Only when a character has something to say: the AI's answer, a problem, a good ending. */
+  face?: Face;
+  /** The decision. Always in reach at the bottom. */
   actions?: ReactNode;
   /** Extra context that only a wide screen has room for. */
   side?: ReactNode;
   children?: ReactNode;
 };
 
-export function Shell({ role, face, say, compact, actions, side, children }: Props) {
-  const evening = useEvening();
+export function Shell({ role, title, face, actions, side, children }: Props) {
   const wide = useWide();
   const roomy = useRoomy();
   const insets = useSafeAreaInsets();
   const { account } = useAccount();
-  const picture = faces[face];
 
   // Only for convenience. The server refuses the other roles anyway.
   if (account && role && !mayOpen(account.role, role)) return <Redirect href={`/${account.role}`} />;
 
-  const clock = (
-    <T size={15}>
-      <T kind="bold" size={15}>{evening.now}</T> {evening.closed ? 'toko tutup' : `${evening.minutesLeft} menit lagi tutup`}
-    </T>
-  );
+  const heading = face ? (
+    <View style={s.speech}>
+      <KumHead face={face} />
+      <T kind="heading" role="heading" aria-level={1} style={{ flex: 1 }}>{title}</T>
+    </View>
+  ) : <T kind="title" role="heading" aria-level={1}>{title}</T>;
 
-  if (wide) {
-    const height = Math.min(470, 330 / picture.ratio);
-    return (
-      <View style={s.wide}>
-        <View style={s.wall}>
-          {clock}
-          <T kind="display" size={50} role="heading" aria-level={1} style={{ marginTop: 20 }}>{say}</T>
-          <Image
-            source={picture.source}
-            alt={picture.name}
-            resizeMode="contain"
-            style={[s.wallFace, { width: height * picture.ratio, height, bottom: face === 'mbah' ? 0 : -26 }]}
-          />
-        </View>
+  return (
+    <View style={[s.app, wide && { flexDirection: 'row' }]}>
+      {wide ? <SideMenu role={role} /> : (
+        <View style={[s.top, { paddingTop: insets.top + 10 }]}><ClosingTime /><RoleSwitch role={role} /></View>
+      )}
+      <View style={{ flex: 1 }}>
         <View style={{ flex: 1 }}>
-          <View style={s.top}>
-            <T kind="display" style={{ marginRight: 22 }}>Ladybite</T>
-            <Nav role={role} />
-            {roomy && <T color={colors.muted} style={{ marginLeft: 'auto' }}>{SHOP}</T>}
-          </View>
-          <ScrollView contentContainerStyle={[s.desk, roomy && s.deskRoomy]}>
-            <View role="main" style={[s.work, roomy && { flex: 1 }]}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, wide && s.desk, wide && roomy && !!side && s.deskRoomy]}>
+            <View role="main" style={[s.work, wide && roomy && !!side && { flex: 1 }]}>
+              {heading}
               <ConnectionNotice />
               <OfferNotice role={role} />
               {children}
-              {actions && <View style={s.actions}>{actions}</View>}
             </View>
-            {side && <View style={[s.work, roomy && { width: 300 }]}>{side}</View>}
+            {wide && side && <View style={[s.work, roomy && { width: 340 }]}>{side}</View>}
           </ScrollView>
-          <Toast wide />
+          <Toast />
         </View>
+        {actions && <View style={s.bar}><View style={[s.actions, wide && s.deskActions]}>{actions}</View></View>}
       </View>
-    );
-  }
-
-  const height = compact ? 196 : picture.phone;
-  return (
-    <View style={s.phone}>
-      <View style={[s.header, { height: (compact ? 142 : 268) + insets.top, paddingTop: insets.top + 18 }, compact && s.clipped]}>
-        <View style={s.speech}>
-          {clock}
-          <T kind="display" size={compact ? 27 : 33} role="heading" aria-level={1} style={{ marginTop: 10 }}>{say}</T>
-        </View>
-        <Image
-          source={picture.source}
-          alt={picture.name}
-          resizeMode="contain"
-          style={[
-            s.headerFace,
-            { width: height * picture.ratio, height },
-            compact ? { top: insets.top + (face === 'dek' ? -34 : 12) } : { bottom: -7 },
-          ]}
-        />
-      </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.sheet}>
-        <View role="main" style={s.work}><ConnectionNotice /><OfferNotice role={role} />{children}</View>
-      </ScrollView>
-      {actions && <View style={[s.actions, s.bar]}>{actions}</View>}
-      <View style={{ paddingBottom: Math.max(insets.bottom, 8) }}><Nav role={role} /></View>
-      <Toast />
+      {!wide && role && <TabBar role={role} bottom={insets.bottom} />}
     </View>
   );
 }
@@ -163,12 +105,7 @@ function ConnectionNotice() {
   const { offline } = useAccount();
   return (
     <View role="status" aria-live="polite" style={!offline && { display: 'none' }}>
-      {offline && (
-        <View style={{ backgroundColor: colors.soft, padding: 14, gap: 4 }}>
-          <T kind="strong">Sambungan terputus</T>
-          <T>Yang terlihat di sini mungkin sudah berubah. Kami coba sambungkan lagi.</T>
-        </View>
-      )}
+      {offline && <Note tone="look" title="Sambungan terputus"><T>Yang terlihat di sini mungkin sudah berubah. Kami coba sambungkan lagi.</T></Note>}
     </View>
   );
 }
@@ -181,78 +118,128 @@ function OfferNotice({ role }: { role?: Role }) {
   if (role !== 'pembeli' || path === '/pembeli' || !evening.newOffer) return null;
   return (
     <View role="status" aria-live="polite">
-      <Pressable
-        role="link"
-        onPress={() => router.replace('/pembeli')}
-        style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [s.notice, (hovered || pressed) && { backgroundColor: colors.line }]}
-      >
-        <T kind="strong">Ada roti murah baru</T>
-        <T>{evening.offerAlert?.body}</T>
-        <T kind="strong" style={{ textDecorationLine: 'underline' }}>Lihat rotinya</T>
+      <Pressable role="link" onPress={() => router.replace('/pembeli')} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+        <Note tone="good" title="Ada roti murah baru">
+          <T>{evening.offerAlert?.body}</T>
+          <T kind="strong" color={colors.leafDark}>Lihat rotinya</T>
+        </Note>
       </Pressable>
     </View>
   );
 }
 
-function Nav({ role }: { role?: Role }) {
+function useTabs(role: Role) {
   const path = usePathname();
-  const router = useRouter();
   const wide = useWide();
-  const tight = useWindowDimensions().width < 360;
   const evening = useEvening();
+  return tabs[role].filter((t) => wide || !t.phoneUnder).map((tab) => {
+    const current = tab.href === path || !!tab.also?.includes(path) || (tab.href === '/pembeli/pesanan' && path.startsWith(tab.href))
+      || (!wide && tabs[role].some((t) => t.phoneUnder === tab.href && t.href === path));
+    const waiting = current ? 0
+      : tab.href === '/pemilik' ? evening.waitingForOwner
+      : tab.href === '/pembeli' && evening.newOffer ? 1 : 0;
+    return { ...tab, label: (!wide && tab.phoneLabel) || tab.label, current, waiting };
+  });
+}
+
+type Item = ReturnType<typeof useTabs>[number];
+type State = { hovered?: boolean; pressed: boolean };
+
+const Waiting = ({ n }: { n: number }) => (n ? <View style={s.badge}><T kind="label" color={colors.white} style={{ fontSize: 12, lineHeight: 18 }}>{n}</T></View> : null);
+
+function TabBar({ role, bottom }: { role: Role; bottom: number }) {
+  const router = useRouter();
+  return (
+    <View role="navigation" accessibilityLabel="Menu" style={[s.tabs, { paddingBottom: Math.max(bottom, 6) }]}>
+      {useTabs(role).map((tab: Item) => (
+        <Pressable
+          key={tab.href}
+          role="link"
+          accessibilityLabel={`${tab.label}${tab.waiting ? ` (${tab.waiting})` : ''}`}
+          aria-current={tab.current ? 'page' : undefined}
+          onPress={() => router.replace(tab.href)}
+          style={s.tab}
+        >
+          {({ pressed }: State) => (
+            <>
+              <View style={[s.pill, tab.current && { backgroundColor: colors.leafSoft }, pressed && !tab.current && { backgroundColor: colors.soft }]}>
+                <Icon name={tab.icon} color={tab.current ? colors.leafDark : colors.muted} />
+                <View style={s.onPill}><Waiting n={tab.waiting} /></View>
+              </View>
+              <T kind="label" numberOfLines={1} color={tab.current ? colors.leafDark : colors.muted}>{tab.label}</T>
+            </>
+          )}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function RoleSwitch({ role }: { role?: Role }) {
+  const router = useRouter();
   const { account } = useAccount();
   if (!role) return null;
-  const items: Tab[] = [...tabs[role].filter((t) => wide || !t.phoneUnder), { href: '/', label: account ? 'Akun' : wide ? 'Ganti peran' : 'Peran' }];
   return (
-    <View role="navigation" accessibilityLabel="Menu" style={[s.nav, !wide && s.navPhone]}>
-      {items.map((tab) => {
-        const current = tab.href === path || !!tab.also?.includes(path) || (tab.href === '/pembeli/pesanan' && path.startsWith(tab.href))
-          || (!wide && tabs[role].some((t) => t.phoneUnder === tab.href && t.href === path));
-        const waiting = current ? 0
-          : tab.href === '/pemilik' ? evening.waitingForOwner
-          : tab.href === '/pembeli' && evening.newOffer ? 1 : 0;
-        return (
-          <Pressable
-            key={tab.href}
-            role="link"
-            aria-current={current ? 'page' : undefined}
-            onPress={() => router.replace(tab.href)}
-            style={[s.tab, !wide && { paddingHorizontal: tight ? 3 : 6 }]}
-          >
-            {({ hovered }: { hovered?: boolean }) => (
-              <>
-                <T kind="strong" size={wide ? 16 : tight ? 14 : 15} color={hovered ? colors.red : colors.ink}>
-                  {(!wide && tab.phoneLabel) || tab.label}{waiting ? ` (${waiting})` : ''}
-                </T>
-                {current && <Ink name="underline" color={colors.red} width={0} height={9} style={s.underline} />}
-              </>
-            )}
-          </Pressable>
-        );
-      })}
+    <Pressable role="link" onPress={() => router.replace('/')} style={({ hovered, pressed }: State) => [s.switch, (hovered || pressed) && { backgroundColor: colors.softDark }]}>
+      <Icon name="user" size={20} />
+      <T kind="label">{account ? 'Akun' : 'Ganti peran'}</T>
+    </Pressable>
+  );
+}
+
+function SideMenu({ role }: { role?: Role }) {
+  return (
+    <View style={s.side}>
+      <View style={{ gap: 2 }}>
+        <T kind="heading">Ladybite</T>
+        <T kind="small">{SHOP}</T>
+      </View>
+      <View style={{ flexDirection: 'row' }}><ClosingTime /></View>
+      {role && <SideTabs role={role} />}
+      <View style={{ marginTop: 'auto', alignItems: 'flex-start' }}><RoleSwitch role={role} /></View>
+    </View>
+  );
+}
+
+function SideTabs({ role }: { role: Role }) {
+  const router = useRouter();
+  return (
+    <View role="navigation" accessibilityLabel="Menu" style={{ gap: 4, marginHorizontal: -8 }}>
+      {useTabs(role).map((tab: Item) => (
+        <Pressable
+          key={tab.href}
+          role="link"
+          accessibilityLabel={`${tab.label}${tab.waiting ? ` (${tab.waiting})` : ''}`}
+          aria-current={tab.current ? 'page' : undefined}
+          onPress={() => router.replace(tab.href)}
+          style={({ hovered, pressed }: State) => [s.sideTab, (hovered || pressed) && { backgroundColor: colors.soft }, tab.current && { backgroundColor: colors.leafSoft }]}
+        >
+          <Icon name={tab.icon} size={22} color={tab.current ? colors.leafDark : colors.muted} />
+          <T kind="strong" color={tab.current ? colors.leafDark : colors.ink} style={{ flex: 1 }}>{tab.label}</T>
+          <Waiting n={tab.waiting} />
+        </Pressable>
+      ))}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wide: { flex: 1, flexDirection: 'row', backgroundColor: colors.white },
-  wall: { width: 372, backgroundColor: colors.yellow, overflow: 'hidden', padding: 30 },
-  wallFace: { position: 'absolute', alignSelf: 'center' },
-  top: { flexDirection: 'row', alignItems: 'center', minHeight: 76, paddingHorizontal: 40 },
-  desk: { gap: 32, paddingHorizontal: 40, paddingTop: 16, paddingBottom: 48, maxWidth: 1080 },
-  deskRoomy: { flexDirection: 'row', alignItems: 'flex-start', gap: 48 },
-  work: { gap: 26 },
-  phone: { flex: 1, backgroundColor: colors.white },
-  header: { backgroundColor: colors.yellow, paddingHorizontal: 20, zIndex: 1 },
-  clipped: { overflow: 'hidden' },
-  speech: { width: '55%', maxWidth: 320, zIndex: 1 },
-  headerFace: { position: 'absolute', right: 4 },
-  sheet: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bar: { paddingHorizontal: 20, paddingVertical: 8, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  notice: { backgroundColor: colors.pink, padding: 14, gap: 4 },
-  nav: { flexDirection: 'row' },
-  navPhone: { justifyContent: 'space-between', paddingHorizontal: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 },
-  underline: { position: 'absolute', left: 4, right: 4, bottom: 3, width: 'auto' },
+  app: { flex: 1, backgroundColor: colors.page },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingBottom: 8, minHeight: 60, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  switch: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.control, backgroundColor: colors.soft },
+  page: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  desk: { paddingHorizontal: 32, paddingTop: 32, paddingBottom: 48, gap: 32, maxWidth: 744 },
+  deskRoomy: { flexDirection: 'row', alignItems: 'flex-start', gap: 40, maxWidth: 1084 },
+  work: { gap: 24 },
+  speech: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bar: { backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.line },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  deskActions: { paddingHorizontal: 32, maxWidth: 1084 },
+  tabs: { flexDirection: 'row', backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.line, paddingTop: 6, paddingHorizontal: 4 },
+  tab: { flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  pill: { paddingHorizontal: 18, paddingVertical: 3, borderRadius: 15 },
+  onPill: { position: 'absolute', right: 6, top: -4 },
+  badge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: colors.amberText, alignItems: 'center' },
+  side: { width: 248, backgroundColor: colors.white, borderRightWidth: 1, borderColor: colors.line, padding: 24, gap: 24 },
+  sideTab: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.control },
 });

@@ -5,8 +5,8 @@ import { useWide } from '@/theme/use-wide';
 export default function AgentNotes() {
   const wide = useWide();
   return (
-    <Shell role="pemilik" face="pak" say="Ini semua yang saya kerjakan malam ini." compact side={<ShopLog />}>
-      <AgentSteps />
+    <Shell role="pemilik" title="Catatan malam ini" side={<ShopLog />}>
+      <AgentSteps open />
       {!wide && <ShopLog />}
     </Shell>
   );

@@ -6,7 +6,7 @@ import { useAccount, useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 
 import { Button, Field } from './controls';
-import { Block } from './layout';
+import { Block, Note } from './layout';
 import { T } from './text';
 import { Viewfinder } from './viewfinder';
 
@@ -39,17 +39,14 @@ export function Pickup() {
     <Block title="Pesanan menunggu">
       {!evening.readyOrders.length && <T color={colors.muted}>Belum ada pesanan yang siap diambil.</T>}
       {evening.readyOrders.map((order) => (
-        <View key={order.id} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12, paddingVertical: 8 }}>
-          <T kind="display" size={22}>{order.code}</T>
-          <View style={{ flex: 1 }}>
+        <Note key={order.id} title={order.code}>
             <T>{order.units} roti, {rupiah(order.total)}</T>
             {order.boxes && (
               <T kind="small">
                 Isi {boxNames(order.boxes)}: {order.items.map((i) => `${i.qty} ${evening.product(i.id).name}`).join(', ')}
               </T>
             )}
-          </View>
-        </View>
+        </Note>
       ))}
       {scanning ? (
         <View style={{ gap: 8 }}>
@@ -58,12 +55,12 @@ export function Pickup() {
           <Button kind="pale" label="Tutup kamera" onPress={() => evening.closeCamera()} />
         </View>
       ) : !!evening.readyOrders.length && (
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: 8 }}>
           <Button label="Pindai kode QR" onPress={scan} />
           {!account && <Button kind="quiet" label="Pakai kode contoh" onPress={() => evening.handOver()} />}
         </View>
       )}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8 }}>
         <Field
           label="Ketik kode pembeli"
           value={code}
@@ -74,7 +71,7 @@ export function Pickup() {
           onSubmitEditing={check}
           style={{ flex: 1 }}
         />
-        <Button kind="ink" label="Cek kode" onPress={check} />
+        <Button kind="pale" label="Cek kode" onPress={check} />
       </View>
     </Block>
   );

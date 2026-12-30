@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/controls';
 import { OrderList } from '@/components/order-list';
 import { QrCode } from '@/components/qr-code';
-import { KumSays } from '@/components/kum-says';
+import { KumHead, KumSays } from '@/components/kum';
+import { Note } from '@/components/layout';
 import { Shell } from '@/components/shell';
 import { SurpriseBox } from '@/components/surprise-box';
 import { T } from '@/components/text';
@@ -13,16 +14,16 @@ import { clues, letter } from '@/features/evening/surprise';
 import { useEvening } from '@/features/evening/use-evening';
 import { OnlineEvening } from '@/features/shop/online';
 import { openPayment } from '@/features/shop/open-payment';
-import { colors } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 
 const says: Record<OrderStatus, string> = {
-  bayar: 'Bayar dulu, baru aku simpankan.',
-  proses: 'Sebentar, ya.',
-  dibayar: 'Sudah aku simpankan. Jangan telat, ya.',
-  refund: 'Aku tanyakan ke pemilik dulu.',
-  kembali: 'Uangnya sudah kembali.',
-  selesai: 'Selamat makan.',
-  batal: 'Oke, tidak jadi.',
+  bayar: 'Bayar dulu, lalu kami simpankan',
+  proses: 'Pembayaran sedang dicek',
+  dibayar: 'Rotimu sudah disimpankan',
+  refund: 'Menunggu jawaban pemilik',
+  kembali: 'Uangmu sudah kembali',
+  selesai: 'Selamat menikmati',
+  batal: 'Pesanan dibatalkan',
 };
 
 export default function OrderDetail() {
@@ -35,9 +36,7 @@ export default function OrderDetail() {
     return (
       <Shell
         role="pembeli"
-        face="dek"
-        say="Pesanannya tidak ketemu."
-        compact
+        title="Pesanannya tidak ketemu"
         actions={<Button label="Lihat roti murah" onPress={() => router.replace('/pembeli')} style={{ flexGrow: 1, maxWidth: 400 }} />}
       >
         <T>Mungkin pesanannya dari malam sebelumnya, atau dibuat di perangkat lain.</T>
@@ -47,16 +46,16 @@ export default function OrderDetail() {
   const opened = !!order.boxes && (order.status === 'dibayar' || order.status === 'selesai');
   const note = opened && order.boxes ? letter({ orderId: order.id, boxes: order.boxes, boxCount: order.boxCount ?? order.boxes.length, shop: SHOP }) : null;
   return (
-    <Shell role="pembeli" face={note ? 'bu' : 'dek'} say={!note ? says[order.status] : order.status === 'selesai' ? 'Selamat menikmati kejutanmu!' : note.say} compact side={<OrderList />}>
+    <Shell role="pembeli" title={says[order.status]} side={<OrderList />}>
       <View style={s.slip}>
         {order.boxes && (
           <View style={s.boxes}>
             {order.boxes.map((no) => <SurpriseBox key={no} no={no} width={order.boxes!.length > 2 ? 84 : 112} />)}
           </View>
         )}
-        <T kind="bold" aria-live="polite">{ORDER_STATUS[order.status]}</T>
+        <T kind="strong" aria-live="polite">{ORDER_STATUS[order.status]}</T>
         {order.status === 'dibayar' && <QrCode value={order.code} size={204} />}
-        <T kind="display" size={36} role="heading" aria-level={2}>{order.code}</T>
+        <T kind="title" role="heading" aria-level={2}>{order.code}</T>
         <T style={s.center}>
           {order.units} roti{order.type === 'pack' ? ' dalam paket kejutan' : ''}, {rupiah(order.total)}
         </T>
@@ -67,7 +66,7 @@ export default function OrderDetail() {
                   ? void openPayment(() => evening.paymentPage(order.id))
                   : evening.pay(order.id))} style={{ flexGrow: 1 }} />
               <Button
-                kind="quiet"
+                kind="pale"
                 label="Batalkan"
                 onPress={() => {
                   evening.cancelOrder(order.id);
@@ -75,7 +74,7 @@ export default function OrderDetail() {
                 }}
               />
             </View>
-            <T kind="small" size={15} style={s.center}>
+            <T kind="small" style={s.center}>
               {evening instanceof OnlineEvening
                 ? 'Midtrans mode uji, tidak ada uang yang terpotong. Bayar dalam 15 menit, ya.'
                 : 'Pembayaran simulasi, tidak ada uang yang terpotong.'}
@@ -90,16 +89,8 @@ export default function OrderDetail() {
         )}
         {order.status === 'refund' && <T style={s.center}>Pemilik sedang memeriksa permintaanmu.</T>}
       </View>
-      {order.status === 'dibayar' && (
-        <KumSays
-          lines={order.boxes
-            ? ['Kotakmu aman di rak. Santai saja, kami simpan sampai pukul 21.00.', 'Kotakmu sudah duduk manis menunggumu, sampai pukul 21.00.']
-            : ['Pesananmu aman di rak. Santai saja, kami simpan sampai pukul 21.00.']}
-        />
-      )}
-      {order.status === 'selesai' && (
-        <KumSays lines={['Selamat menikmati! Roti manis untuk orang yang manis juga.', 'Terima kasih sudah mampir. Hati-hati di jalan, ya!']} />
-      )}
+      {!note && order.status === 'dibayar' && <KumSays text="Pesananmu aman di rak. Santai saja, kami simpan sampai pukul 21.00." />}
+      {!note && order.status === 'selesai' && <KumSays text="Terima kasih sudah mampir. Hati-hati di jalan, ya." />}
       {note && <Surprise order={order} letter={note} />}
     </Shell>
   );
@@ -111,16 +102,18 @@ function Surprise({ order, letter: l }: { order: Order; letter: ReturnType<typeo
   const hints = clues(order.items.map((i) => evening.product(i.id).icon));
   return (
     <>
-      <View style={s.clue}>
-        <T kind="strong" size={14}>Bocoran sedikit dari Bu Kum</T>
+      <Note tone="good" title="Bocoran sedikit dari Bu Kum">
         <T>{hints[order.id % hints.length]}</T>
-      </View>
+      </Note>
       <View role="article" accessibilityLabel="Surat dari Bu Kum" style={s.letter}>
-        <T kind="display" size={24} role="heading" aria-level={2}>{l.hi}</T>
-        <T style={{ lineHeight: 24 }}>{l.body}</T>
-        <View>
-          <T>{l.sign}</T>
-          <T kind="display" size={26} color={colors.red}>Bu Kum</T>
+        <T kind="heading" role="heading" aria-level={2}>{l.hi}</T>
+        <T>{l.body}</T>
+        <View style={s.sign}>
+          <KumHead face="bu" size={44} />
+          <View>
+            <T kind="small">{l.sign}</T>
+            <T kind="strong">Bu Kum</T>
+          </View>
         </View>
         <T style={s.ps}>{l.ps}</T>
       </View>
@@ -130,13 +123,10 @@ function Surprise({ order, letter: l }: { order: Order; letter: ReturnType<typeo
 
 const s = StyleSheet.create({
   boxes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  clue: { backgroundColor: colors.yellow, padding: 14, gap: 4, maxWidth: 520 },
-  letter: {
-    borderWidth: 2, borderColor: colors.ink, borderTopWidth: 8, borderTopColor: colors.red,
-    backgroundColor: colors.white, padding: 18, gap: 10, maxWidth: 520,
-  },
-  ps: { fontStyle: 'italic', borderTopWidth: 2, borderTopColor: colors.line, borderStyle: 'dashed', paddingTop: 10 },
-  slip: { backgroundColor: colors.soft, padding: 20, gap: 10, alignItems: 'center', maxWidth: 520 },
-  pair: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8 },
+  letter: { backgroundColor: colors.white, borderRadius: radius.card, padding: 20, gap: 12 },
+  sign: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  ps: { color: colors.muted },
+  slip: { backgroundColor: colors.white, borderRadius: radius.card, padding: 20, gap: 12, alignItems: 'center' },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'stretch', gap: 8 },
   center: { textAlign: 'center' },
 });

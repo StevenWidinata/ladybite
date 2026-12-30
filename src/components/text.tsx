@@ -2,27 +2,19 @@ import { Text, type TextProps } from 'react-native';
 
 import { colors, fonts } from '@/theme/tokens';
 
+const numbers = { fontVariant: ['tabular-nums' as const] };
+/** Four sizes in the whole app: 28, 20, 17 and 14. */
 const styles = {
-  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
-  strong: { fontFamily: fonts.strong, fontSize: 16, lineHeight: 22 },
-  bold: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums' as const] },
-  small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.muted },
-  display: { fontFamily: fonts.display, fontSize: 30, lineHeight: 33 },
+  title: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.4, ...numbers },
+  heading: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, letterSpacing: -0.1, ...numbers },
+  strong: { fontFamily: fonts.strong, fontSize: 17, lineHeight: 24, ...numbers },
+  body: { fontFamily: fonts.body, fontSize: 17, lineHeight: 25, ...numbers },
+  label: { fontFamily: fonts.strong, fontSize: 14, lineHeight: 20, ...numbers },
+  small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted, ...numbers },
 };
 
-type Props = TextProps & { kind?: keyof typeof styles; size?: number; color?: string };
+type Props = TextProps & { kind?: keyof typeof styles; color?: string };
 
-export function T({ kind = 'body', size, color, style, ...rest }: Props) {
-  return (
-    <Text
-      {...rest}
-      style={[
-        { color: colors.ink },
-        styles[kind],
-        size ? { fontSize: size, lineHeight: Math.round(size * (kind === 'display' ? 1.06 : 1.4)) } : null,
-        color ? { color } : null,
-        style,
-      ]}
-    />
-  );
+export function T({ kind = 'body', color, style, ...rest }: Props) {
+  return <Text {...rest} style={[{ color: colors.ink }, styles[kind], color ? { color } : null, style]} />;
 }

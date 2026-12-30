@@ -5,7 +5,7 @@ import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-
 
 import { loadQrDecoder } from '@/features/camera/qr-decoder';
 import { useCameraAccess, type CameraAccess } from '@/features/camera/use-camera-access';
-import { colors } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 
 import { Button } from './controls';
 import { T } from './text';
@@ -49,7 +49,7 @@ export function Viewfinder({ label, camera, onReady, onCode }: Props) {
     return (
       <View role="alert" style={s.problem}>
         <T>{problems[access]}</T>
-        {access === 'blocked' && <Button kind="ink" label="Buka pengaturan" onPress={() => Linking.openSettings()} />}
+        {access === 'blocked' && <Button kind="pale" label="Buka pengaturan" onPress={() => Linking.openSettings()} />}
         {access !== 'missing' && access !== 'insecure' && <Button kind="pale" label="Coba lagi" onPress={ask} />}
       </View>
     );
@@ -74,13 +74,13 @@ export function Viewfinder({ label, camera, onReady, onCode }: Props) {
         {!live && <T color={colors.white}>Membuka kamera…</T>}
       </View>
       {Platform.OS !== 'web' && access === 'ready' && (
-        <Button kind="quiet" label={torch ? 'Matikan lampu' : 'Nyalakan lampu'} onPress={() => setTorch(!torch)} style={{ alignSelf: 'flex-start' }} />
+        <Button kind="quiet" label={torch ? 'Matikan lampu' : 'Nyalakan lampu'} onPress={() => setTorch(!torch)} style={{ alignSelf: 'flex-start', marginLeft: -12 }} />
       )}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  frame: { backgroundColor: colors.ink, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', width: '100%' },
-  problem: { backgroundColor: colors.soft, padding: 18, gap: 12 },
+  frame: { backgroundColor: colors.ink, overflow: 'hidden', borderRadius: radius.card, alignItems: 'center', justifyContent: 'center', width: '100%' },
+  problem: { backgroundColor: colors.white, borderRadius: radius.card, padding: 16, gap: 12 },
 });

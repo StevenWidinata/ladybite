@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { Button, Check, Stepper } from '@/components/controls';
 import { ShopLog } from '@/components/evening-parts';
 import { Help } from '@/components/help';
-import { Block, Row } from '@/components/layout';
+import { Block, List, Row } from '@/components/layout';
 import { Shell } from '@/components/shell';
 import { OFFER_NOTES, OFFER_TYPES, rupiah, type OfferType } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
@@ -19,9 +19,10 @@ export default function ShopRules() {
   const cheapest = [...products].sort((a, b) => a.price - b.price)[0];
   const lowest = cheapest && evening.discounted(cheapest, maxDiscount);
   return (
-    <Shell role="pemilik" face="bu" say="Bu Kum yang pegang aturan." compact side={<ShopLog />}>
+    <Shell role="pemilik" title="Batas untuk Pak Kum" side={<ShopLog />}>
       {!wide && <Button kind="pale" label="Lihat daftar roti" onPress={() => router.replace('/pemilik/roti')} />}
-      <Block title="Batas untuk agen">
+      <Block title="Harga">
+<List>
         <Row
           label="Diskon maksimum"
           help={<Help
@@ -42,6 +43,7 @@ export default function ShopRules() {
         >
           <Stepper name="harga terendah" value={rupiah(floor)} onChange={(d) => evening.changeFloor(d * 1000)} />
         </Row>
+        </List>
       </Block>
       <Block
         title="Yang boleh diusulkan"
@@ -51,7 +53,7 @@ export default function ShopRules() {
           example={`Malam ini yang dicentang: ${(Object.keys(OFFER_TYPES) as OfferType[]).filter((t) => types[t]).map((t) => OFFER_TYPES[t]).join(', ') || 'belum ada'}.`}
         />}
       >
-        {(Object.keys(OFFER_TYPES) as OfferType[]).map((type) => (
+        <List>{(Object.keys(OFFER_TYPES) as OfferType[]).map((type) => (
           <Check
             key={type}
             label={OFFER_TYPES[type]}
@@ -59,7 +61,7 @@ export default function ShopRules() {
             checked={types[type]}
             onPress={() => evening.toggleOfferType(type)}
           />
-        ))}
+        ))}</List>
       </Block>
     </Shell>
   );

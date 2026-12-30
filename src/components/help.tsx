@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fonts } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 
 import { Button } from './controls';
+import { Icon } from './icon';
+import { KumHead } from './kum';
 import { T } from './text';
-
-import buKum from '@assets/ui/bu-kum.png';
 
 export type HelpText = { title: string; text: string; example?: string };
 
@@ -20,31 +20,30 @@ export function Help({ title, text, example }: HelpText) {
       <Pressable
         role="button"
         accessibilityLabel={`Penjelasan ${title}`}
-        hitSlop={8}
         onPress={() => setOpen(true)}
-        style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [s.ask, (hovered || pressed) && { backgroundColor: colors.yellow }]}
+        style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [s.ask, (hovered || pressed) && { backgroundColor: colors.soft }]}
       >
-        <T size={19} style={{ fontFamily: fonts.stamp, lineHeight: 22 }}>?</T>
+        <Icon name="help" size={20} color={colors.muted} />
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={s.shade}>
           <Pressable accessibilityLabel="Tutup penjelasan" style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
           <View role="dialog" aria-modal accessibilityLabel={title} style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
             <View style={s.head}>
-              <Image source={buKum} alt="Bu Kum" resizeMode="contain" style={s.face} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <T kind="small" color={colors.ink}>Bu Kum menjelaskan</T>
-                <T kind="display" size={26} role="heading" aria-level={2}>{title}</T>
+              <KumHead face="bu" />
+              <View style={{ flex: 1, }}>
+                <T kind="small">Bu Kum menjelaskan</T>
+                <T kind="heading" role="heading" aria-level={2}>{title}</T>
               </View>
             </View>
             <T>{text}</T>
             {example && (
               <View style={s.example}>
-                <T kind="strong" size={14}>Contoh malam ini</T>
+                <T kind="label">Contoh malam ini</T>
                 <T>{example}</T>
               </View>
             )}
-            <Button kind="ink" label="Mengerti" onPress={() => setOpen(false)} />
+            <Button label="Mengerti" onPress={() => setOpen(false)} />
           </View>
         </View>
       </Modal>
@@ -54,15 +53,14 @@ export function Help({ title, text, example }: HelpText) {
 
 const s = StyleSheet.create({
   ask: {
-    width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white,
+    width: 44, height: 44, marginVertical: -8, borderRadius: 22,
     alignItems: 'center', justifyContent: 'center',
   },
-  shade: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(27, 21, 18, 0.45)' },
+  shade: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(28, 33, 29, 0.45)' },
   sheet: {
-    backgroundColor: colors.yellow, paddingHorizontal: 20, paddingTop: 18, gap: 14,
+    backgroundColor: colors.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 20, gap: 16,
     width: '100%', maxWidth: 600, alignSelf: 'center',
   },
-  head: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  face: { width: 64, height: 64 / (485 / 640) },
-  example: { backgroundColor: colors.white, padding: 12, gap: 4 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  example: { backgroundColor: colors.page, borderRadius: radius.control, padding: 14, gap: 4 },
 });

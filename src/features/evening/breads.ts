@@ -5,10 +5,8 @@
  * what is in it and count a little, so "Roti sobek isi keju" still gets the
  * sobek drawing. The same words drive Pak Kum's guess and the owner's search.
  */
-import type { InkName } from '../../components/ink-art.ts';
-
 export type BreadGroup = 'Roti' | 'Isi dan asin' | 'Pastry' | 'Kue dan manis' | 'Kue tradisional';
-type Bread = { id: InkName; name: string; group: BreadGroup; shape: readonly string[]; taste: readonly string[] };
+type Bread = { id: string; name: string; group: BreadGroup; shape: readonly string[]; taste: readonly string[] };
 
 export const breads = [
   { id: 'sobek', name: 'Roti sobek', group: 'Roti', shape: ['sobek', 'pull apart', 'roti sisir', 'sisir'], taste: [] },

@@ -4,16 +4,16 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AlertSwitch } from '@/components/alert-switch';
 import { Button, Stepper } from '@/components/controls';
-import { PriceList } from '@/components/evening-parts';
-import { Ink } from '@/components/ink';
-import { KumSays } from '@/components/kum-says';
+import { BreadRow, PriceList } from '@/components/evening-parts';
+import { KumPicture } from '@/components/kum';
+import { List, Note } from '@/components/layout';
 import { OrderList } from '@/components/order-list';
 import { Shell } from '@/components/shell';
 import { SurpriseBox } from '@/components/surprise-box';
 import { T } from '@/components/text';
 import { rupiah, type Box, type Offer } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
-import { colors } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 import { useWide } from '@/theme/use-wide';
 
 export default function CheapBread() {
@@ -28,30 +28,24 @@ export default function CheapBread() {
 
   if (!offer || !evening.offerIsVisible) {
     const membersOnly = evening.offerIsLive;
-    const say = evening.closed ? 'Tokonya sudah tutup. Besok lagi, ya.'
-      : offer?.status === 'habis' ? 'Yah, sudah habis malam ini.'
-      : membersOnly ? 'Ada roti murah, tapi khusus pelanggan.'
-      : donation ? 'Sisa rotinya sudah didonasikan.'
-      : 'Belum ada roti murah. Coba lagi nanti malam.';
+    const say = evening.closed ? 'Toko sudah tutup. Besok lagi, ya'
+      : offer?.status === 'habis' ? 'Roti murah malam ini sudah habis'
+      : membersOnly ? 'Ada roti murah khusus pelanggan'
+      : donation ? 'Sisa roti malam ini didonasikan'
+      : 'Belum ada roti murah malam ini';
     return (
       <Shell
         role="pembeli"
-        face="dek"
-        say={say}
+        title={say}
         side={<OrderList />}
         actions={membersOnly && <Button label="Daftar jadi pelanggan" onPress={() => evening.join()} style={{ flexGrow: 1, maxWidth: 400 }} />}
       >
         {offer?.status === 'habis' && (
-          <KumSays
-            lines={[
-              `Yah, ${offer.type === 'pack' ? 'kotak' : 'roti'} malam ini sudah dijemput semua. Besok kami siapkan lagi untukmu, ya.`,
-              'Kamu telat sedikit, tapi kami senang kamu datang. Sampai besok malam!',
-            ]}
-          />
+          <Note><KumPicture face="dek" /><T style={{ textAlign: 'center' }}>Semua {offer.type === 'pack' ? 'kotak' : 'roti'} sudah ada yang menjemput. Nyalakan kabar di bawah supaya besok kamu lebih dulu tahu.</T></Note>
         )}
         {membersOnly && <T>Daftarnya gratis. Setelah itu kamu bisa lihat semua penawaran menjelang tutup.</T>}
         <AlertSwitch />
-        <PriceList large />
+        <PriceList />
       </Shell>
     );
   }
@@ -68,8 +62,7 @@ export default function CheapBread() {
   return (
     <Shell
       role="pembeli"
-      face="dek"
-      say={offer.type === 'pack' ? 'Paket kejutan. Isinya rahasia.' : 'Roti malam ini, harganya turun.'}
+      title={offer.type === 'pack' ? 'Paket kejutan malam ini' : 'Roti malam ini, harganya turun'}
       side={<><PriceList /><OrderList /></>}
       actions={
         <Button
@@ -79,9 +72,8 @@ export default function CheapBread() {
         />
       }
     >
-      <KumSays lines={['Selamat malam, orang baik! Roti kami sudah menunggu dijemput.', 'Roti pilihan hari ini sudah siap menemani malammu.']} />
       {offer.type === 'pack' ? <Packs offer={offer} /> : <Breads offer={offer} />}
-      <T color={colors.muted}>Ambil di toko sebelum pukul 21.00.</T>
+      <T>Ambil di toko sebelum pukul 21.00.</T>
       <AlertSwitch />
     </Shell>
   );
@@ -94,16 +86,15 @@ function Packs({ offer }: { offer: Offer }) {
   const left = boxes.filter((b) => b.status !== 'taken').length;
   return (
     <View style={{ gap: 16 }}>
-      <T>Setiap kotak berisi {offer.perPack} roti pilihan hari ini. Jenisnya rahasia sampai kamu buka di toko. Pilih nomormu.</T>
+      <View>
+        <T kind="title" color={colors.leafDark}>{rupiah(offer.price)} per kotak</T>
+        <T>Biasanya <Old value={offer.normalPrice} />{!!left && `, tinggal ${left} kotak`}</T>
+      </View>
+      <T>Isinya {offer.perPack} roti pilihan hari ini. Jenisnya rahasia sampai kamu buka di toko. Pilih nomormu.</T>
       <View role="group" accessibilityLabel="Kotak kejutan" style={s.boxes}>
-        {boxes.map((box) => <BoxChoice key={box.no} box={box} width={wide ? 116 : 86} />)}
+        {boxes.map((box) => <BoxChoice key={box.no} box={box} width={wide ? 104 : 84} />)}
       </View>
       {!left && <T color={colors.muted}>Sisa roti tidak cukup untuk satu kotak.</T>}
-      <View style={s.price}>
-        <T kind="display" size={wide ? 58 : 42}>{rupiah(offer.price)}</T>
-        <T>per kotak, biasanya <Old value={offer.normalPrice} /></T>
-      </View>
-      {!!left && <T kind="small">Tinggal {left} kotak</T>}
     </View>
   );
 }
@@ -122,12 +113,12 @@ function BoxChoice({ box, width }: { box: Box; width: number }) {
       onPress={() => evening.pickBox(box.no)}
       style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
         s.box,
-        !taken && (hovered || pressed) && { backgroundColor: colors.line },
+        !taken && (hovered || pressed) && { backgroundColor: colors.soft },
         picked && s.boxPicked,
       ]}
     >
-      <View style={taken && { opacity: 0.3 }}><SurpriseBox no={box.no} width={width} /></View>
-      <T kind="strong" size={14} color={taken ? colors.muted : colors.ink}>
+      <SurpriseBox no={box.no} width={width} faded={taken} />
+      <T kind="label" color={taken ? colors.muted : colors.ink}>
         {taken ? 'Sudah diambil' : picked ? 'Pilihanmu' : `Kotak ${box.no}`}
       </T>
     </Pressable>
@@ -136,25 +127,27 @@ function BoxChoice({ box, width }: { box: Box; width: number }) {
 
 function Breads({ offer }: { offer: Offer }) {
   const evening = useEvening();
-  const wide = useWide();
   return (
-    <View>
+    <List>
       {offer.items.map((item) => {
         const p = evening.product(item.id);
         return (
-          <View key={item.id} style={s.bread}>
-            <Ink name={p.icon} width={wide ? 96 : 62} />
-            <View style={{ flex: 1 }}>
-              <T kind="strong">{p.name}</T>
-              {p.description && <T kind="small">{p.description}</T>}
-              <T kind="small">{rupiah(evening.discounted(p, offer.discount))} <Old value={p.price} /></T>
-              <T kind="small">Sisa {item.left}</T>
-            </View>
+          <BreadRow
+            key={item.id}
+            product={p}
+            note={(
+              <>
+                {p.description && <T kind="small">{p.description}</T>}
+                <T kind="label" color={colors.leafDark}>{rupiah(evening.discounted(p, offer.discount))} <Old value={p.price} /></T>
+                <T kind="small">Sisa {item.left}</T>
+              </>
+            )}
+          >
             <Stepper name={p.name} value={evening.s.cart[p.id] ?? 0} onChange={(d) => evening.changeCart(p.id, d)} />
-          </View>
+          </BreadRow>
         );
       })}
-    </View>
+    </List>
   );
 }
 
@@ -165,10 +158,8 @@ const Old = ({ value }: { value: number }) => (
 const s = StyleSheet.create({
   boxes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   box: {
-    alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingTop: 6, paddingBottom: 8, borderRadius: 3,
-    borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.soft,
+    alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingTop: 6, paddingBottom: 8, borderRadius: radius.control,
+    borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.white,
   },
-  boxPicked: { backgroundColor: colors.white, borderColor: colors.ink },
-  price: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12 },
-  bread: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 },
+  boxPicked: { backgroundColor: colors.leafSoft, borderColor: colors.leaf },
 });

@@ -1,8 +1,21 @@
 /* Web only: native platforms draw their own focus. */
 :focus-visible {
-  outline: 3px solid #1b1512;
+  outline: 3px solid #1d6a43;
   outline-offset: 2px;
 }
 body {
-  background: #fff;
+  background: #f4f6f1;
+}
+/* A press answers at once, then settles. */
+[role='button'],
+[role='link'],
+[role='radio'],
+[role='checkbox'] {
+  transition: background-color 100ms ease-out, transform 100ms ease-out, opacity 100ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation-duration: 1ms !important;
+  }
 }

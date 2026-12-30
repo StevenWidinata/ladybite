@@ -21,7 +21,6 @@ export function DemoControls() {
           kind="pale"
           label={clock === 0 ? 'Majukan jam ke 20.15' : clock === 1 ? 'Tutup toko pukul 21.00' : 'Mulai malam berikutnya'}
           onPress={() => (clock === 2 ? evening.startNextNight() : evening.advanceClock())}
-          style={{ marginTop: 10 }}
         />
       </Block>
     );
@@ -29,7 +28,7 @@ export function DemoControls() {
   return (
     <Block title="Mode demo">
       <T color={colors.muted}>Data contoh. Agen dan hitungan foto memakai AI, pembayaran masih simulasi.</T>
-      <View style={{ gap: 6, marginVertical: 10 }}>
+      <View style={{ gap: 8 }}>
         <Button
           kind="pale"
           label={clock === 0 ? 'Majukan jam ke 20.15' : clock === 1 ? 'Majukan jam ke 21.00' : 'Mulai malam berikutnya'}

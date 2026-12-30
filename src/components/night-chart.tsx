@@ -7,9 +7,9 @@ import { colors } from '@/theme/tokens';
 import { T } from './text';
 
 const parts = [
-  { key: 'sold', label: 'Terjual', color: colors.red },
-  { key: 'donated', label: 'Didonasikan', color: colors.crust },
-  { key: 'wasted', label: 'Tersisa', color: colors.left },
+  { key: 'sold', label: 'Terjual', color: colors.leaf },
+  { key: 'donated', label: 'Didonasikan', color: colors.leafMid },
+  { key: 'wasted', label: 'Tersisa', color: colors.red },
 ] as const;
 
 /** One bar per evening, newest first. Every number is also written out below its bar. */
@@ -29,7 +29,7 @@ export function NightChart({ nights }: { nights: Night[] }) {
         <View key={nights.length - i} style={{ gap: 6 }}>
           <View style={s.head}>
             <T kind="strong">{dateText(night.date)}</T>
-            <T kind="bold">{rupiah(night.revenue)}</T>
+            <T kind="strong">{rupiah(night.revenue)}</T>
           </View>
           {night.atRisk > 0 && (
             <View aria-hidden style={[s.bar, { width: `${(night.atRisk / most) * 100}%` }]}>
@@ -50,7 +50,7 @@ export function NightChart({ nights }: { nights: Night[] }) {
 const s = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
   key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  swatch: { width: 14, height: 14 },
+  swatch: { width: 14, height: 14, borderRadius: 4 },
   head: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  bar: { flexDirection: 'row', gap: 2, height: 20 },
+  bar: { flexDirection: 'row', gap: 2, height: 16, borderRadius: 4, overflow: 'hidden' },
 });

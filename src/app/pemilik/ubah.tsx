@@ -30,9 +30,7 @@ export default function EditProposal() {
   return (
     <Shell
       role="pemilik"
-      face="pak"
-      say="Boleh. Maunya bagaimana?"
-      compact
+      title="Ubah usulan"
       side={<>{preview}<Shelf /></>}
       actions={
         <>
@@ -41,7 +39,7 @@ export default function EditProposal() {
             onPress={() => evening.editProposal(type, discount, units) && router.replace('/pemilik')}
             style={{ flexGrow: 1, maxWidth: 400 }}
           />
-          <Button kind="quiet" label="Batal" onPress={() => router.replace('/pemilik')} />
+          <Button kind="pale" label="Batal" onPress={() => router.replace('/pemilik')} />
         </>
       }
     >
@@ -63,7 +61,7 @@ export default function EditProposal() {
             onChange={(d) => setUnits((n) => Math.max(1, Math.min(evening.maxUnits, n + d)))}
           />
         </Row>
-        {!!problem && <T kind="strong" color={colors.redDark} role="alert">{problem}</T>}
+        {!!problem && <T kind="strong" color={colors.red} role="alert">{problem}</T>}
       </Block>
       {!wide && preview}
     </Shell>

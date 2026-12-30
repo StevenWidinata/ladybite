@@ -8,6 +8,7 @@ import { colors } from '@/theme/tokens';
 import { useWide } from '@/theme/use-wide';
 
 import { Button, Check, Field } from './controls';
+import { Note } from './layout';
 import { Shell } from './shell';
 import { T } from './text';
 
@@ -60,9 +61,7 @@ export function AccountForm({ isNew }: { isNew?: boolean }) {
   const action = isNew ? 'Buat akun' : 'Masuk';
   return (
     <Shell
-      face={isNew ? 'dek' : 'bu'}
-      say={isNew ? 'Kenalan dulu, yuk.' : 'Siapa yang datang?'}
-      compact
+      title={isNew ? 'Buat akun pembeli' : 'Masuk ke akunmu'}
       actions={
         <>
           <Button label={busy ? 'Sebentar…' : action} onPress={submit} style={wide ? { minWidth: 220 } : { flex: 1 }} />
@@ -72,10 +71,9 @@ export function AccountForm({ isNew }: { isNew?: boolean }) {
     >
       <View style={{ gap: 16, maxWidth: 440 }}>
         {!authClient && (
-          <View style={{ backgroundColor: colors.soft, padding: 14, gap: 4 }}>
-            <T kind="strong">Akun belum aktif</T>
+          <Note tone="look" title="Akun belum aktif">
             <T>Server akunnya belum terpasang, jadi yang kamu ketik di sini tidak dikirim atau disimpan. Kembali untuk mencoba tanpa akun.</T>
-          </View>
+          </Note>
         )}
         {isNew && (
           <Field
@@ -97,7 +95,7 @@ export function AccountForm({ isNew }: { isNew?: boolean }) {
           {isNew && !errors.password && <T kind="small">Minimal {PASSWORD_MIN} karakter</T>}
           <Check label="Lihat kata sandi" checked={visible} onPress={() => setVisible(!visible)} />
         </View>
-        {!!problem && <T role="alert" kind="strong" color={colors.redDark}>{problem}</T>}
+        {!!problem && <T role="alert" kind="strong" color={colors.red}>{problem}</T>}
         <T color={colors.muted}>
           {isNew ? 'Akun ini untuk pembeli. Akun staf dan pemilik dibuatkan oleh toko.' : 'Staf dan pemilik memakai akun yang dibuatkan toko.'}
         </T>

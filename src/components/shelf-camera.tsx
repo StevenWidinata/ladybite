@@ -4,7 +4,7 @@ import { Image, useWindowDimensions, View } from 'react-native';
 
 import type { Photo } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
-import { colors } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 import { useWide } from '@/theme/use-wide';
 
 import { Button } from './controls';
@@ -44,9 +44,7 @@ export function ShelfCamera({ side }: { side: ReactNode }) {
       <Shell
         role="staf"
         side={side}
-        face="mas"
-        say="Semua rotinya kelihatan?"
-        compact
+        title="Semua rotinya kelihatan?"
         actions={
           <>
             <Button label="Pakai foto ini" onPress={() => void evening.usePhoto(photo)} style={main} />
@@ -62,9 +60,7 @@ export function ShelfCamera({ side }: { side: ReactNode }) {
     <Shell
       role="staf"
       side={side}
-      face="mas"
-      say="Mundur sedikit, biar semua rak masuk."
-      compact
+      title="Mundur sedikit, biar semua rak masuk"
       actions={
         <>
           {ready && <Button label="Ambil foto" onPress={shoot} style={main} />}
@@ -86,7 +82,7 @@ export function ShelfPhoto({ photo, note }: { photo: Photo; note?: string }) {
         source={{ uri: photo.uri }}
         alt="Foto etalase"
         resizeMode="contain"
-        style={{ width: '100%', aspectRatio: photo.width / photo.height, maxHeight: height * (note ? 0.36 : 0.52), backgroundColor: colors.ink }}
+        style={{ width: '100%', aspectRatio: photo.width / photo.height, maxHeight: height * (note ? 0.36 : 0.52), backgroundColor: colors.softDark, borderRadius: radius.card }}
       />
       {note && <T color={colors.muted}>{note}</T>}
     </View>

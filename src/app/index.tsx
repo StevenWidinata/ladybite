@@ -1,20 +1,20 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { DemoControls } from '@/components/demo-controls';
-import { Ink } from '@/components/ink';
 import { Button } from '@/components/controls';
-import { Block } from '@/components/layout';
+import { DemoControls } from '@/components/demo-controls';
+import { Icon, type IconName } from '@/components/icon';
+import { Block, List, Note } from '@/components/layout';
 import { mayOpen, Shell, type Role } from '@/components/shell';
 import { T } from '@/components/text';
 import { enterShop, leaveShop, useAccount, useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 import { useWide } from '@/theme/use-wide';
 
-const roles: { role: Role; name: string; job: string }[] = [
-  { role: 'staf', name: 'Staf', job: 'Hitung sisa roti dan serahkan pesanan' },
-  { role: 'pemilik', name: 'Pemilik', job: 'ACC, ubah, atau tolak usulan Pak Kum' },
-  { role: 'pembeli', name: 'Pembeli', job: 'Beli roti murah menjelang toko tutup' },
+const roles: { role: Role; name: string; job: string; icon: IconName }[] = [
+  { role: 'staf', name: 'Staf', job: 'Hitung sisa roti dan serahkan pesanan', icon: 'camera' },
+  { role: 'pemilik', name: 'Pemilik', job: 'Setujui, ubah, atau tolak usulan Pak Kum', icon: 'shop' },
+  { role: 'pembeli', name: 'Pembeli', job: 'Beli roti murah menjelang toko tutup', icon: 'bag' },
 ];
 
 /** Everyone can try every role without an account. */
@@ -29,27 +29,31 @@ export default function ChooseRole() {
   const shown = roles.filter((r) => !account || mayOpen(account.role, r.role))
     .sort((a, b) => Number(b.role === account?.role) - Number(a.role === account?.role));
   return (
-    <Shell face="pak" say={account ? (hello ? `Malam, ${hello}.` : 'Malam. Senang kamu datang.') : 'Malam. Kamu siapa di toko ini?'} side={<DemoControls />}>
+    <Shell
+      face="pak"
+      title={account ? (hello ? `Malam, ${hello}. Mau buka apa?` : 'Malam. Mau buka apa?') : 'Malam ini masih ada roti sisa. Saya bantu supaya tidak terbuang.'}
+      side={<DemoControls />}
+    >
       {unreachable && (
-        <View role="alert" style={{ backgroundColor: colors.soft, padding: 14, gap: 4, alignItems: 'flex-start' }}>
-          <T kind="strong">Toko bersama tidak bisa dihubungi</T>
+        <Note tone="look" title="Toko bersama tidak bisa dihubungi" alert>
           <T>Kamu masih masuk, tapi yang terlihat sekarang mode demo di perangkat ini.</T>
-          <Button kind="ink" label="Coba lagi" onPress={() => void enterShop().catch(() => {})} style={{ marginTop: 8 }} />
-        </View>
+          <Button kind="pale" label="Coba lagi" onPress={() => void enterShop().catch(() => {})} style={{ marginTop: 8, alignSelf: 'flex-start' }} />
+        </Note>
       )}
-      <Block title={account ? 'Buka' : 'Coba sebagai'}>
-        {shown.map(({ role, name, job }) => (
-          <Pressable key={role} role="link" onPress={() => router.replace(`/${role}`)} style={st.role}>
-            {({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => (
-              <>
-                <T kind="display" size={34} color={hovered || pressed ? colors.red : colors.ink}>{name}</T>
-                <T color={colors.muted}>{job}</T>
-                {role === 'pembeli' && newOffer && <T kind="strong" color={colors.redDark}>Ada roti murah malam ini</T>}
-                {(hovered || pressed) && <Ink name="underline" color={colors.red} width={120} height={9} />}
-              </>
-            )}
-          </Pressable>
-        ))}
+      <Block title={account ? 'Buka sebagai' : 'Coba sebagai siapa?'}>
+        <List>
+          {shown.map(({ role, name, job, icon }) => (
+            <Pressable key={role} role="link" onPress={() => router.replace(`/${role}`)} style={({ pressed }) => [st.role, pressed && { opacity: 0.6 }]}>
+              <View style={st.icon}><Icon name={icon} color={colors.leafDark} /></View>
+              <View style={{ flex: 1 }}>
+                <T kind="strong">{name}</T>
+                <T kind="small">{job}</T>
+                {role === 'pembeli' && newOffer && <T kind="label" color={colors.leaf}>Ada roti murah malam ini</T>}
+              </View>
+              <Icon name="next" size={20} color={colors.muted} />
+            </Pressable>
+          ))}
+        </List>
       </Block>
       <Block title={account || unreachable ? 'Akun' : 'Punya akun?'}>
         {account || unreachable ? (
@@ -69,4 +73,7 @@ export default function ChooseRole() {
   );
 }
 
-const st = StyleSheet.create({ role: { minHeight: 84, paddingVertical: 8, justifyContent: 'center' } });
+const st = StyleSheet.create({
+  role: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  icon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.leafSoft, alignItems: 'center', justifyContent: 'center' },
+});

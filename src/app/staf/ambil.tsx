@@ -9,7 +9,7 @@ export default function PickupScreen() {
   const evening = useEvening();
   useEffect(() => () => evening.closeCamera(), [evening]);
   return (
-    <Shell role="staf" face="mas" say="Siapa yang mau ambil roti?" compact side={<Shelf />}>
+    <Shell role="staf" title="Serahkan pesanan" side={<Shelf />}>
       <Pickup />
     </Shell>
   );

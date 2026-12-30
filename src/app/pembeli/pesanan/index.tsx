@@ -4,8 +4,8 @@ import { Shell } from '@/components/shell';
 
 export default function Orders() {
   return (
-    <Shell role="pembeli" face="dek" say="Ini pesanan kamu." compact side={<PriceList />}>
-      <OrderList />
+    <Shell role="pembeli" title="Pesananmu" side={<PriceList />}>
+      <OrderList title="Malam ini" />
     </Shell>
   );
 }

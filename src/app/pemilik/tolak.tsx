@@ -17,9 +17,8 @@ export default function RejectProposal() {
   return (
     <Shell
       role="pemilik"
-      face="panik"
-      say="Yah. Kurang pas di mana?"
-      compact
+      face="pak"
+      title="Kurang pas di mana? Saya carikan yang lain."
       side={<><Shelf /><Reasons plan={plan} /></>}
       actions={<Button kind="quiet" label="Tidak jadi" onPress={() => router.replace('/pemilik')} />}
     >

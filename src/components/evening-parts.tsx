@@ -1,35 +1,37 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { rupiah, type Plan, type Product } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 
-import { Stepper } from './controls';
-import { Ink } from './ink';
-import { Block, Tally } from './layout';
+import { Button, Stepper } from './controls';
+import { Icon } from './icon';
+import { Block, List, Tally } from './layout';
+import { Picture } from './picture';
 import { T } from './text';
 
-type BreadRowProps = { product: Product; note?: string; large?: boolean; children?: React.ReactNode };
+type BreadRowProps = { product: Pick<Product, 'icon' | 'name'>; note?: React.ReactNode; faded?: boolean; children?: React.ReactNode };
 
-/** Large bread pictures shrink on very small phones, so names keep their room. */
-export const useBreadPicture = () => (useWindowDimensions().width < 360 ? 40 : 84);
-
-export function BreadRow({ product, note, large, children }: BreadRowProps) {
-  const picture = useBreadPicture();
+/** A bread with its name. On a narrow phone the control moves below the name instead of squeezing it. */
+export function BreadRow({ product, note, faded, children }: BreadRowProps) {
+  const small = useWindowDimensions().width < 360;
   return (
     <View style={s.bread}>
-      <Ink name={product.icon} width={large ? picture : Math.min(picture, 62)} />
-      <View style={{ flex: 1 }}>
-        <T kind="strong">{product.name}</T>
-        {note && <T kind="small">{note}</T>}
+      <View style={s.breadName}>
+        <Picture name={product.icon} width={small ? 44 : 60} faded={faded} />
+        <View style={{ flex: 1 }}>
+          <T kind="strong">{product.name}</T>
+          {typeof note === 'string' ? <T kind="small">{note}</T> : note}
+        </View>
       </View>
-      {children}
+      {children && <View style={{ marginLeft: 'auto' }}>{children}</View>}
     </View>
   );
 }
 
 /** What is left on the shelf, or what was baked while it is not counted yet. */
-export function Shelf({ large }: { large?: boolean }) {
+export function Shelf() {
   const evening = useEvening();
   const counted = evening.s.count === 'done';
   const describe = (p: Product) => {
@@ -45,24 +47,28 @@ export function Shelf({ large }: { large?: boolean }) {
   };
   return (
     <Block title={counted ? 'Sisa di etalase' : 'Produksi hari ini'}>
-      {evening.activeProducts.map((p) => {
-        const units = evening.unitsOf(p);
-        return (
-          <BreadRow key={p.id} product={p} note={describe(p)} large={large}>
-            {!counted ? <T kind="bold">{p.made}</T> : !!units.length && <Tally n={units.filter((u) => u !== 'sold').length} />}
-          </BreadRow>
-        );
-      })}
+      <List>
+        {evening.activeProducts.map((p) => {
+          const units = evening.unitsOf(p);
+          return (
+            <BreadRow key={p.id} product={p} note={describe(p)}>
+              {!counted ? <T kind="strong">{p.made}</T> : !!units.length && <Tally n={units.filter((u) => u !== 'sold').length} />}
+            </BreadRow>
+          );
+        })}
+      </List>
     </Block>
   );
 }
 
-export function PriceList({ large }: { large?: boolean }) {
+export function PriceList() {
   return (
     <Block title="Harga etalase hari ini">
-      {useEvening().activeProducts.map((p) => (
-        <BreadRow key={p.id} product={p} large={large}><T kind="bold">{rupiah(p.price)}</T></BreadRow>
-      ))}
+      <List>
+        {useEvening().activeProducts.map((p) => (
+          <BreadRow key={p.id} product={p}><T kind="strong">{rupiah(p.price)}</T></BreadRow>
+        ))}
+      </List>
     </Block>
   );
 }
@@ -70,38 +76,49 @@ export function PriceList({ large }: { large?: boolean }) {
 export function Reasons({ plan }: { plan: Plan & { why?: string } }) {
   return (
     <Block title="Kenapa begini">
-      {plan.why && <T style={{ marginBottom: 8 }}>{plan.why}</T>}
-      {useEvening().reasonsFor(plan).map((reason) => (
-        <View key={reason} style={s.reason}>
-          <T aria-hidden>–</T>
-          <T style={{ flex: 1 }}>{reason}</T>
-        </View>
-      ))}
+      {plan.why && <T>{plan.why}</T>}
+      <View style={{ gap: 8 }}>
+        {useEvening().reasonsFor(plan).map((reason) => (
+          <View key={reason} style={s.reason}>
+            <Icon name="check" size={20} color={colors.leaf} />
+            <T style={{ flex: 1 }}>{reason}</T>
+          </View>
+        ))}
+      </View>
     </Block>
   );
 }
 
-/** Every tool the agent really called, with its input, including attempts the shop rules stopped. */
-export function AgentSteps() {
+/** Every tool the agent really called, including attempts the shop rules stopped. */
+export function AgentSteps({ open }: { open?: boolean }) {
   const { run } = useEvening().s;
+  const [detail, setDetail] = useState(!!open);
   return (
     <Block title="Langkah agen">
       {!run && <T color={colors.muted}>Agen mulai bekerja setelah staf memastikan hitungan.</T>}
       {run?.by === 'aturan' && <T color={colors.muted}>Rencana ini dibuat dari aturan tetap, bukan oleh AI.</T>}
-      {run?.steps.map((step, i) => (
-        <View key={i} style={{ paddingVertical: 6 }}>
-          <View style={{ alignSelf: 'flex-start' }}>
-            <T kind="bold">{step.name}</T>
-            {step.rejected && <Ink name="strike" color={colors.red} width={0} height={11} style={s.strike} />}
-          </View>
-          <T color={step.rejected ? colors.redDark : undefined}>{step.result}</T>
-          <T kind="small" size={13}>{step.tool}({step.input})</T>
-        </View>
-      ))}
-      {run?.status === 'jalan' && (
-        <T color={colors.muted} aria-live="polite" style={{ paddingVertical: 6 }}>
-          {run.waiting ? 'AI sedang ramai. Dicoba lagi sebentar…' : run.steps.length ? 'Memikirkan langkah berikutnya…' : 'Menghubungi AI…'}
-        </T>
+      {!!run && (!!run.steps.length || run.status === 'jalan') && (
+        <List>
+          {run.steps.map((step, i) => (
+            <View key={i}>
+              <T kind="strong">{step.name}</T>
+              {step.rejected && <T kind="label" color={colors.red}>Ditolak aturan toko</T>}
+              <T>{step.result}</T>
+              {detail && <T kind="small">{step.tool}({step.input})</T>}
+            </View>
+          ))}
+          {run.status === 'jalan' && (
+            <View style={s.waiting} aria-live="polite">
+              <ActivityIndicator color={colors.leaf} />
+              <T style={{ flex: 1 }}>
+                {run.waiting ? 'AI sedang ramai. Dicoba lagi sebentar…' : run.steps.length ? 'Memikirkan langkah berikutnya…' : 'Membaca sisa roti dan aturan toko…'}
+              </T>
+            </View>
+          )}
+        </List>
+      )}
+      {!!run?.steps.length && !open && (
+        <Button kind="quiet" label={detail ? 'Sembunyikan detail teknis' : 'Lihat detail teknis'} onPress={() => setDetail(!detail)} style={s.link} />
       )}
     </Block>
   );
@@ -110,12 +127,14 @@ export function AgentSteps() {
 export function ShopLog() {
   return (
     <Block title="Buku catatan">
-      {useEvening().s.log.toReversed().map((entry, i) => (
-        <View key={i} style={s.log}>
-          <T size={15} color={colors.muted} style={{ width: 44 }}>{entry.time}</T>
-          <T size={15} style={{ flex: 1 }}>{entry.who}: {entry.text}</T>
-        </View>
-      ))}
+      <List>
+        {useEvening().s.log.toReversed().map((entry, i) => (
+          <View key={i} style={s.log}>
+            <T kind="small" style={{ width: 40 }}>{entry.time}</T>
+            <T kind="small" color={colors.ink} style={{ flex: 1 }}>{entry.who}: {entry.text}</T>
+          </View>
+        ))}
+      </List>
     </Block>
   );
 }
@@ -125,24 +144,28 @@ export function Tomorrow() {
   const { advice, adviceStatus } = evening.s;
   if (!advice.length) return <T color={colors.muted}>Belum ada saran, karena sisa roti hari ini tidak dihitung.</T>;
   return (
-    <Block title="Besok bikin segini">
-      {advice.map((a) => {
-        const product = evening.product(a.id);
-        return (
-          <BreadRow key={a.id} product={product} large note={a.to === a.from ? 'Sama seperti hari ini' : `Hari ini ${a.from}`}>
-            {adviceStatus === 'acc'
-              ? <T kind="bold">{a.to}</T>
-              : <Stepper name={`produksi besok ${product.name}`} value={a.to} onChange={(d) => evening.changeAdvice(a.id, d)} />}
-          </BreadRow>
-        );
-      })}
+    <Block title="Produksi besok">
+      <List>
+        {advice.map((a) => {
+          const product = evening.product(a.id);
+          return (
+            <BreadRow key={a.id} product={product} note={a.to === a.from ? 'Sama seperti hari ini' : `Hari ini ${a.from}`}>
+              {adviceStatus === 'acc'
+                ? <T kind="strong">{a.to}</T>
+                : <Stepper name={`produksi besok ${product.name}`} value={a.to} onChange={(d) => evening.changeAdvice(a.id, d)} />}
+            </BreadRow>
+          );
+        })}
+      </List>
     </Block>
   );
 }
 
 const s = StyleSheet.create({
-  bread: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 7 },
-  reason: { flexDirection: 'row', gap: 10, paddingVertical: 4 },
-  strike: { position: 'absolute', left: -4, right: -4, top: 6, width: 'auto' },
-  log: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
+  bread: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 4, minHeight: 44 },
+  breadName: { flexDirection: 'row', alignItems: 'center', gap: 12, flexGrow: 1, flexShrink: 1, flexBasis: 156 },
+  reason: { flexDirection: 'row', gap: 10 },
+  waiting: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  link: { alignSelf: 'flex-start', marginLeft: -12 },
+  log: { flexDirection: 'row', gap: 8 },
 });

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 
 import { T } from './text';
 
@@ -25,11 +25,11 @@ export function Choices<K extends string>({ label, options, onSelect, selected }
             onPress={() => onSelect(key)}
             style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
               s.option,
-              (hovered || pressed) && { backgroundColor: colors.line },
-              on && { backgroundColor: colors.ink },
+              (hovered || pressed) && { backgroundColor: colors.soft },
+              on && s.on,
             ]}
           >
-            <T kind="strong" color={on ? colors.white : colors.ink} style={{ textAlign: 'center' }}>{options[key]}</T>
+            <T kind="strong" color={on ? colors.leafDark : colors.ink} style={{ textAlign: 'center' }}>{options[key]}</T>
           </Pressable>
         );
       })}
@@ -38,9 +38,10 @@ export function Choices<K extends string>({ label, options, onSelect, selected }
 }
 
 const s = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: {
-    flexBasis: '45%', flexGrow: 1, minHeight: 52, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 3,
-    backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center',
+    flexBasis: '45%', flexGrow: 1, minHeight: 52, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.control,
+    borderWidth: 2, borderColor: colors.softDark, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center',
   },
+  on: { backgroundColor: colors.leafSoft, borderColor: colors.leaf },
 });

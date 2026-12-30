@@ -1,31 +1,49 @@
+import { Platform } from 'react-native';
+
 /**
- * Flat printing inks. Yellow is where the Kum family talks, white is the work,
- * pink is the carbon receipt, red is for approval and warnings.
+ * Every colour has one job. The hues come from a ladybird on a leaf and from bread.
+ *
+ * leaf   bread is saved, or this step saves it. The main button is always leaf.
+ * amber  running out of time, or needs a look.
+ * red    lost, failed, or cannot be undone. Never a normal button.
+ * The rest is neutral, so these three are noticed.
  */
 export const colors = {
-  ink: '#1b1512',
-  muted: '#645a52',
-  yellow: '#f4c534',
-  pink: '#f7cdbd',
-  red: '#c5301d',
-  redDark: '#a92413',
-  soft: '#f0ebe4',
-  line: '#ddd6cd',
-  /** Donated bread and bread nobody took, in charts. */
-  crust: '#c98414',
-  left: '#8a7f76',
+  ink: '#1c211d',
+  muted: '#5a625b',
+  page: '#f4f6f1',
   white: '#ffffff',
+  /** Quiet buttons and anything that can be pressed but is not the main step. */
+  soft: '#e8ece4',
+  softDark: '#dbe1d6',
+  line: '#e1e6dd',
+  /** Edges of boxes people must find: fields, checkboxes. 3:1 on white. */
+  edge: '#7f8a80',
+  leaf: '#1d6a43',
+  leafDark: '#15512f',
+  leafSoft: '#e0efe4',
+  /** Donated: saved too, but without money. */
+  leafMid: '#7fb893',
+  amber: '#d9962a',
+  amberSoft: '#fcedcb',
+  amberText: '#7a4b00',
+  red: '#b3261e',
+  redSoft: '#fae6e3',
 } as const;
 
+// Until the font arrives, browsers show the sans serif of the device.
+const family = (name: string) => (Platform.OS === 'web' ? `${name}, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` : name);
+
+/** Gantari: a sans serif of normal width from an Indonesian foundry. One family, three weights. */
 export const fonts = {
-  display: 'LondrinaSolid_400Regular',
-  stamp: 'LondrinaSolid_900Black',
-  body: 'Gantari_500Medium',
-  strong: 'Gantari_600SemiBold',
-  bold: 'Gantari_700Bold',
+  body: family('Gantari_400Regular'),
+  strong: family('Gantari_600SemiBold'),
+  bold: family('Gantari_700Bold'),
 } as const;
 
-/** From this width the character gets a wall of its own, on the left. */
+export const radius = { control: 12, card: 16 } as const;
+
+/** From this width the menu moves to the side. */
 export const WIDE = 900;
 /** From this width the extra context fits beside the work instead of below it. */
-export const ROOMY = 1180;
+export const ROOMY = 1120;
