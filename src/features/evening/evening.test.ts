@@ -149,6 +149,18 @@ describe('evening', { concurrency: true }, () => {
     assert.equal(e.wasted, 15);
   });
 
+  test('a closed offer is hidden from buyers who are not registered', async () => {
+    const e = await counted();
+    assert.ok(e.editProposal('closed', 30, 15));
+    e.approve();
+    e.setMember(false);
+    assert.equal(e.offerIsVisible, false);
+    assert.equal(e.placeOrder(), null);
+    e.join();
+    e.changeCart('donat', 2);
+    assert.equal(e.placeOrder()?.total, 13000);
+  });
+
   test('the last loose bread does not keep a sold-out pack offer open', async () => {
     const e = new Evening(0, testAgent, testCounter);
     void e.usePhoto(samplePhoto);
@@ -175,18 +187,6 @@ describe('evening', { concurrency: true }, () => {
     await settle();
     assert.equal(e.s.proposal?.followUp, true, 'Pak Kum still plans for the loose bread');
     assert.equal(e.s.proposal?.units, 1);
-  });
-
-  test('a closed offer is hidden from buyers who are not registered', async () => {
-    const e = await counted();
-    assert.ok(e.editProposal('closed', 30, 15));
-    e.approve();
-    e.setMember(false);
-    assert.equal(e.offerIsVisible, false);
-    assert.equal(e.placeOrder(), null);
-    e.join();
-    e.changeCart('donat', 2);
-    assert.equal(e.placeOrder()?.total, 13000);
   });
 
   test('a payment still finishes when the owner asks for a new plan', async () => {
