@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fff1d2" />
+    <!-- Preview only. Remove when this page moves to ladybite.vercel.app. -->
+    <meta name="robots" content="noindex" />
+    <title>Ladybite: jual roti sisa sebelum toko tutup</title>
+    <meta name="description" content="Aplikasi untuk toko roti kecil. Pak Kum, agen AI-nya, mengusulkan cara menjual roti yang tersisa sebelum tutup. Pemilik toko yang memutuskan." />
+    <link rel="icon" href="/icon.png" type="image/png" />
+    <link rel="preload" href="/fonts/agbalumo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/gantari-400.woff2" as="font" type="font/woff2" crossorigin />
+    <style>html { background: #1d2b44; }</style>
+  </head>
+  <body>
+    <a class="lewati" href="#isi">Lewati ke isi</a>
+    <canvas id="toko" aria-hidden="true"></canvas>
+
+    <header>
+      <a class="nama" translate="no" href="#awal"><img src="/icon.png" alt="" width="36" height="36" />Ladybite</a>
+      <p class="waktu"><b id="jam">19.00</b><span id="sisa">120 menit lagi tutup</span></p>
+      <a class="tombol utama" href="#unduh">Unduh</a>
+    </header>
+
+    <main id="isi">
+      <section id="awal" class="malam" data-shot data-time="19.00">
+        <div>
+          <h1>Rotinya selamat. Harganya tetap.</h1>
+          <p>Ladybite membantu toko roti kecil menjual roti yang tersisa sebelum tutup, tanpa menurunkan harga di etalase.</p>
+          <div class="aksi">
+            <a class="tombol utama" href="https://github.com/StevenWidinata/ladybite/releases/latest/download/ladybite.apk">Unduh untuk Android</a>
+            <a class="tombol" href="https://ladybite-app.vercel.app">Coba di web</a>
+          </div>
+          <p class="catatan">Gratis, berkas APK 60&nbsp;MB</p>
+        </div>
+      </section>
+
+      <section id="masalah" data-shot data-time="19.05">
+        <div>
+          <h2>Sebentar lagi tutup, rotinya masih ada</h2>
+          <p>Pemilik harus menghitung sisa, menentukan diskon, dan mencari pembeli dalam waktu singkat.</p>
+        </div>
+      </section>
+
+      <section id="foto" class="kanan" data-shot data-time="19.10">
+        <div>
+          <h2>Staf memotret etalase</h2>
+          <p>AI menghitung roti dari foto. Staf mengoreksi jumlahnya dan memastikan rotinya masih layak.</p>
+        </div>
+      </section>
+
+      <section id="acc" data-shot data-time="19.15">
+        <div>
+          <h2>Pak Kum mengusulkan, pemilik memutuskan</h2>
+          <p>Agen AI menyusun satu rencana sesuai aturan toko. Tanpa ACC dari pemilik, tidak ada yang tayang.</p>
+        </div>
+      </section>
+
+      <section id="kotak" class="kanan" data-shot data-time="20.15">
+        <div>
+          <h2>Pembeli mengambil kotak kejutan</h2>
+          <p>Pembeli memesan lewat aplikasi, lalu menunjukkan kode QR di toko.</p>
+        </div>
+      </section>
+
+      <section id="unduh" class="malam" data-shot data-time="21.00">
+        <div>
+          <h2>Mulai dari roti malam ini</h2>
+          <p>Pasang di HP Android, atau coba dulu di browser tanpa akun.</p>
+          <div class="aksi">
+            <a class="tombol utama" href="https://github.com/StevenWidinata/ladybite/releases/latest/download/ladybite.apk">Unduh untuk Android</a>
+            <a class="tombol" href="https://ladybite-app.vercel.app">Coba di web</a>
+          </div>
+          <p class="catatan">Gratis, berkas APK 60&nbsp;MB</p>
+        </div>
+      </section>
+    </main>
+
+    <div id="main-roti" hidden>
+      <button class="tombol" type="button">Jatuhkan roti</button>
+      <output aria-live="polite">atau ketuk lantainya</output>
+    </div>
+
+    <noscript>Ladybite memakai JavaScript untuk menampilkan toko 3D. Teks dan tombol unduh tetap bisa dipakai.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

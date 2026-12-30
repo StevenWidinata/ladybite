@@ -1,0 +1,141 @@
+@font-face { font-family: Gantari; font-weight: 400; src: url(/fonts/gantari-400.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Gantari; font-weight: 600; src: url(/fonts/gantari-600.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Gantari; font-weight: 700; src: url(/fonts/gantari-700.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Agbalumo; font-weight: 400; src: url(/fonts/agbalumo.woff2) format('woff2'); font-display: swap; }
+
+/*
+ * night  the street, and the page before the 3D shop arrives
+ * cream  text on night
+ * ink    text indoors, outlines
+ * amber  the one main action
+ */
+:root {
+  --night: #1d2b44;
+  --cream: #fff1d2;
+  --cream-2: #d9d3c4;
+  --ink: #1b1512;
+  --ink-2: #4a3d31;
+  --amber: #f2ab2e;
+  --amber-press: #dd9820;
+  --bar: 64px;
+  --edge: max(clamp(20px, 5vw, 80px), env(safe-area-inset-left), env(safe-area-inset-right));
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--night); scroll-padding-top: var(--bar); -webkit-tap-highlight-color: transparent; }
+body { margin: 0; font: 400 18px/1.5 Gantari, system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink); overflow-x: clip; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-family: Agbalumo, Gantari, system-ui, sans-serif; font-weight: 400; text-wrap: balance; }
+h1 { font-size: clamp(42px, 5vw, 80px); line-height: 1; }
+h2 { font-size: clamp(36px, 4.2vw, 60px); line-height: 1.05; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--cream); border-radius: 10px; }
+
+.lewati { position: fixed; z-index: 10; left: 16px; top: -80px; padding: 12px 16px; background: var(--cream); color: var(--ink); border-radius: 10px; }
+.lewati:focus { top: 12px; }
+
+#toko { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; opacity: 0; transition: opacity 500ms var(--ease); }
+.siap #toko { opacity: 1; }
+
+header { position: fixed; z-index: 3; inset: 0 0 auto; height: var(--bar); padding-inline: var(--edge); display: flex; align-items: center; gap: 24px; background: var(--cream); border-bottom: 3px solid var(--ink); }
+.nama { display: flex; align-items: center; gap: 10px; font: 400 26px/1 Agbalumo, Gantari, sans-serif; color: var(--ink); text-decoration: none; }
+.nama img { width: 36px; height: 36px; }
+.waktu { margin-inline: auto 0; display: flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.waktu b { font-size: 20px; font-weight: 700; }
+.waktu span { font-size: 15px; color: var(--ink-2); min-width: 10.6em; }
+
+.tombol { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 22px; border: 3px solid var(--ink); border-radius: 12px; font: 700 17px/1 Gantari, system-ui, sans-serif; text-decoration: none; color: var(--ink); background: var(--cream); cursor: pointer; transition: background-color 120ms var(--ease), transform 100ms var(--ease); touch-action: manipulation; }
+.tombol:active { transform: translateY(2px); }
+.utama { background: var(--amber); }
+header .tombol { min-height: 48px; padding: 0 18px; font-size: 16px; }
+@media (hover: hover) {
+  .tombol:hover { background: #ffe3a6; }
+  .utama:hover { background: var(--amber-press); }
+}
+
+main { position: relative; z-index: 1; pointer-events: none; }
+main a, main p, main h1, main h2 { pointer-events: auto; }
+section { min-height: 100vh; min-height: 100svh; padding: calc(var(--bar) + 24px) var(--edge) 32vh; display: flex; flex-direction: column; justify-content: center; }
+section + section { margin-top: 70vh; }
+section > div { width: min(100%, 30rem); }
+section.kanan > div { margin-left: auto; width: min(100%, 27rem); }
+#awal > div { width: min(100%, 38rem); }
+section p { margin-top: 20px; max-width: 34ch; font-size: clamp(19px, 1.4vw, 24px); }
+.malam { color: var(--cream); }
+.malam .catatan { color: var(--cream-2); }
+.aksi { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+section .catatan { font-size: 15px; margin-top: 16px; max-width: none; }
+
+#main-roti { position: fixed; z-index: 3; left: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 14px; padding: 6px 18px 6px 6px; background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; font-size: 16px; font-variant-numeric: tabular-nums; }
+#main-roti[hidden] { display: none; }
+#main-roti .tombol { min-height: 48px; border-width: 0; border-radius: 10px; background: var(--ink); color: var(--cream); font-size: 16px; padding: 0 16px; }
+@media (hover: hover) { #main-roti .tombol:hover { background: #40342b; } }
+
+/* Phones: the text sits above the shop. */
+@media (max-aspect-ratio: 85/100) {
+  section, section.kanan { justify-content: flex-start; padding-top: calc(var(--bar) + 28px); padding-bottom: 50vh; }
+  section > div, section.kanan > div { width: 100%; margin: 0; }
+  section p { margin-top: 14px; font-size: 18px; }
+  .aksi { margin-top: 16px; gap: 10px; }
+  section .catatan { font-size: 14px; margin-top: 10px; }
+  .aksi .tombol { padding: 0 15px; font-size: 16px; min-height: 50px; }
+}
+@media (max-width: 640px) {
+  #main-roti { bottom: max(12px, env(safe-area-inset-bottom)); padding: 4px 16px 4px 4px; }
+  header { gap: 12px; }
+  .waktu { flex-direction: column; gap: 0; align-items: flex-end; line-height: 1.2; }
+  .waktu b { font-size: 17px; }
+  .waktu span { font-size: 13px; min-width: 0; }
+  .nama { font-size: 22px; gap: 8px; }
+  .nama img { width: 32px; height: 32px; }
+  header .tombol { padding: 0 14px; }
+}
+
+@media (max-width: 370px) {
+  :root { --edge: 16px; }
+  h1 { font-size: 35px; }
+  h2 { font-size: 30px; }
+  section p { font-size: 16px; }
+  section .catatan { font-size: 14px; margin-top: 10px; }
+  .aksi { margin-top: 14px; gap: 8px; }
+  .aksi .tombol { padding: 0 9px; font-size: 15px; min-height: 48px; }
+  .waktu span, .nama img, #main-roti output:not(.ada) { display: none; }
+  #main-roti:not(:has(.ada)) { padding-right: 4px; }
+}
+/* Phones held sideways. */
+@media (min-aspect-ratio: 85/100) and (max-height: 520px) {
+  :root { --bar: 56px; }
+  header .tombol { min-height: 44px; }
+  h1 { font-size: 34px; }
+  h2 { font-size: 28px; }
+  section, section.kanan { padding-top: calc(var(--bar) + 12px); padding-bottom: 12px; }
+  section > div, section.kanan > div, #awal > div { width: 41%; }
+  section p { font-size: 16px; line-height: 1.4; margin-top: 10px; }
+  .aksi { margin-top: 14px; gap: 8px; }
+  .aksi .tombol { min-height: 46px; padding: 0 12px; font-size: 15px; }
+  section .catatan { font-size: 14px; margin-top: 8px; }
+  #main-roti { left: auto; right: var(--edge); bottom: 10px; padding: 3px 14px 3px 3px; }
+}
+
+/* No WebGL: every section brings its own room colour. */
+.tanpa-3d #toko { display: none; }
+.tanpa-3d section + section { margin-top: 0; }
+.tanpa-3d section { background: #ffd98a; }
+.tanpa-3d section.kanan > div { margin-left: 0; }
+.tanpa-3d .malam { background: var(--night); }
+.tanpa-3d #unduh { background: #bfe0cb; color: var(--ink); }
+.tanpa-3d #masalah, .tanpa-3d #acc, .tanpa-3d #unduh { background-image: url(/art/pak-kum.webp); background-repeat: no-repeat; background-position: right var(--edge) bottom 5vh; background-size: auto min(42vh, 70%); }
+
+@media (pointer: fine) { html { overscroll-behavior-y: none; } }
+@media (prefers-reduced-motion: reduce) { #toko, .tombol { transition: none; } }
+/* Short phones: the shop needs the room. The size is repeated at the end of the page. */
+@media (max-aspect-ratio: 85/100) and (max-height: 760px) {
+  section, section.kanan { padding-top: calc(var(--bar) + 18px); }
+  h1 { font-size: 35px; }
+  h2 { font-size: 30px; }
+  section p { font-size: 17px; margin-top: 10px; }
+  .aksi { margin-top: 14px; }
+  #awal .catatan { display: none; }
+}
