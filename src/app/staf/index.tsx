@@ -135,13 +135,25 @@ export default function CountShelf() {
       return (
         <Shell
           {...common}
-          title={`${evening.totalCount} roti sudah dihitung. Pak Kum menyiapkan usulannya.`}
+          title={`${evening.totalCount} roti sudah dihitung. ${afterCount(evening)}`}
           actions={!offer && !donation && <Button kind="quiet" label="Hitung ulang" onPress={() => evening.recount()} />}
         >
           <Shelf />
         </Shell>
       );
   }
+}
+
+/** What happens with the bread after the count, so staff know what to expect. */
+function afterCount(evening: ReturnType<typeof useEvening>) {
+  const { offer, donation, proposal } = evening.s;
+  if (donation) return donation.status === 'diserahkan' ? 'Donasinya sudah dijemput.' : 'Donasinya dijemput pukul 21.15.';
+  if (offer?.status === 'live') return 'Penawarannya sudah tayang, tunggu pesanan masuk.';
+  if (offer?.status === 'habis') return 'Penawarannya sudah habis terjual.';
+  if (evening.closed) return 'Toko sudah tutup.';
+  if (proposal) return 'Usulan Pak Kum menunggu ACC pemilik.';
+  if (!evening.atRisk) return 'Semua roti kemungkinan laku.';
+  return 'Pak Kum menyiapkan usulannya.';
 }
 
 function Trays() {
