@@ -152,6 +152,7 @@ Versi pasti setiap *library* mengikuti `package.json`.
 | `AI_MODEL` | Model utama lalu cadangannya, dipisah koma. Kosong berarti memakai bawaan |
 | `ALLOWED_ORIGINS` | Alamat web yang boleh memakai agen. Kosong berarti hanya `localhost` |
 | `MIDTRANS_SERVER_KEY` | *Server key* dari Midtrans Sandbox |
+| `MIDTRANS_SIGNATURE_KEY` | *Signature Secret Key* dari Midtrans Sandbox (*Settings > Access Keys*), untuk memeriksa kabar pembayaran. Kosong berarti sama dengan *server key* |
 
 **Pembuatan akun demo.** Salin `supabase/.env.example` menjadi `supabase/.env`. Berkas ini hanya dipakai di komputer sendiri oleh `npm run accounts`.
 
