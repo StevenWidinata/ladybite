@@ -56,8 +56,8 @@ function Proposal() {
       actions={
         <>
           <Button label={plan.perPack > 1 ? `ACC ${Math.floor(plan.units / plan.perPack)} paket` : `ACC ${plan.units} roti`} onPress={() => evening.approve()} style={wide ? { minWidth: 220 } : { flexGrow: 1 }} />
-          <Button kind="pale" label="Ubah" onPress={() => router.push('/pemilik/ubah')} />
-          <Button kind="pale" label="Tolak" onPress={() => router.push('/pemilik/tolak')} />
+          <Button kind="pale" label="Ubah" onPress={() => router.push('/pemilik/ubah')} style={s.small} />
+          <Button kind="pale" label="Tolak" onPress={() => router.push('/pemilik/tolak')} style={s.small} />
         </>
       }
     >
@@ -205,5 +205,6 @@ function Refunds() {
 }
 
 const s = StyleSheet.create({
+  small: { paddingHorizontal: 13 },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
 });
