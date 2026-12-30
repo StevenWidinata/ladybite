@@ -55,7 +55,7 @@ export function Row({ label, note, help, children }: { label: string; note?: str
         </View>
         {note && <T kind="small">{note}</T>}
       </View>
-      {children}
+      <View style={{ marginLeft: 'auto' }}>{children}</View>
     </View>
   );
 }

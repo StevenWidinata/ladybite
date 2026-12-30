@@ -85,7 +85,7 @@ export default function CountShelf() {
           title="Menghitung roti di foto"
           actions={<Button kind="pale" label="Hitung sendiri saja" onPress={() => evening.countByHand()} />}
         >
-          {photo && <ShelfPhoto photo={photo} note="Biasanya 5 sampai 10 detik. Kamu tetap bisa membetulkan hasilnya." />}
+          {photo && <ShelfPhoto photo={photo} note="Biasanya 5 sampai 10 detik, kadang 20. Kamu tetap bisa membetulkan hasilnya." />}
           <ActivityIndicator color={colors.leaf} size="large" />
         </Shell>
       );

@@ -88,6 +88,6 @@ function AddProduct() {
 }
 
 const s = StyleSheet.create({
-  values: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, marginTop: 4 },
-  value: { flexGrow: 1, flexBasis: 240 },
+  values: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, rowGap: 8, marginTop: 4 },
+  value: { flexGrow: 1, flexShrink: 1, flexBasis: 270 },
 });
