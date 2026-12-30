@@ -55,7 +55,7 @@ function Proposal() {
       side={<><Shelf /><AgentSteps /></>}
       actions={
         <>
-          <Button label={`ACC ${plan.units} roti`} onPress={() => evening.approve()} style={wide ? { minWidth: 220 } : { flexGrow: 1 }} />
+          <Button label={plan.perPack > 1 ? `ACC ${Math.floor(plan.units / plan.perPack)} paket` : `ACC ${plan.units} roti`} onPress={() => evening.approve()} style={wide ? { minWidth: 220 } : { flexGrow: 1 }} />
           <Button kind="pale" label="Ubah" onPress={() => router.push('/pemilik/ubah')} />
           <Button kind="pale" label="Tolak" onPress={() => router.push('/pemilik/tolak')} />
         </>

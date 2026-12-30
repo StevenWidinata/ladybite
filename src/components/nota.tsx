@@ -33,6 +33,7 @@ export function Nota({ plan, number, time, stamped }: Props) {
             : packs ? `${Math.floor(plan.units / plan.perPack)} paket isi ${plan.perPack} roti, biasanya ${rupiah(plan.normalPrice)}`
             : `untuk ${plan.units} roti`}
         </T>
+        {packs && plan.units % plan.perPack > 0 && <T kind="small">{plan.units % plan.perPack} roti tidak cukup untuk satu paket lagi</T>}
         {free && <T kind="small">{PARTNER_ADDRESS}. Dijemput pukul 21.15. ({PARTNER_NOTE})</T>}
       </View>
       <View style={s.lines}>
