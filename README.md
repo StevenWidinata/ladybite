@@ -3,16 +3,16 @@
 > **Every bite finds a home.**
 > Agen AI yang membantu toko roti dan kafe kecil mengurangi sisa makanan harian tanpa merusak citra *brand*.
 
-**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. AI menghitung roti dari foto etalase, lalu staf mengoreksinya. Kode QR pesanan bisa dipindai dengan kamera. Agen AI menyusun rencana lewat *tool calling* di *server* Vercel. Data malam ini dan riwayatnya tersimpan di perangkat. Akun, toko bersama untuk banyak HP, dan pembayaran Midtrans mode uji sudah dibuat dan diuji dengan Supabase lokal, tetapi belum dipasang di proyek Supabase daring. Tanpa Supabase, aplikasi berjalan dalam mode demo dengan pembayaran simulasi.
+**Status:** siap dicoba. Alur lengkap berjalan di [ladybite.vercel.app](https://ladybite.vercel.app) dalam mode demo, tanpa akun. AI menghitung roti dari foto etalase, staf mengoreksinya, lalu agen menyusun rencana lewat *tool calling* di *server* dan menunggu ACC pemilik. Pesanan diambil dengan kode QR. Akun dan toko bersama untuk banyak HP memakai proyek Supabase daring. Pembayaran di mode demo adalah simulasi, sedangkan di toko bersama memakai Midtrans mode uji. Tidak ada uang sungguhan yang berpindah.
 
 | | |
 |---|---|
 | **Kompetisi** | Tech League 2026, cabang *Software Development*, GDGoC IPB |
 | **Tema** | *Agentic Era: Human-AI Collaboration in the Digital Economy* |
-| **Tim** | [ISI: nama tim]. Anggota ada di bagian [Tim](#tim) |
+| **Tim** | TupaiGabisaLompat, BINUS University. Anggota ada di bagian [Tim](#tim) |
 | **Aplikasi web** | [ladybite.vercel.app](https://ladybite.vercel.app), tanpa login |
 | **Aplikasi Android** | [Unduh APK dari halaman rilis](https://github.com/StevenWidinata/ladybite/releases) |
-| **Video demo** | [ISI: URL video] |
+| **Video demo** | Menyusul sebelum batas pengumpulan |
 
 ## Tentang Ladybite
 
