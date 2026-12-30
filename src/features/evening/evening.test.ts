@@ -194,6 +194,34 @@ describe('evening', { concurrency: true }, () => {
     assert.equal(e.placeOrder()?.total, 13000);
   });
 
+  test('the last loose bread does not keep a sold-out pack offer open', async () => {
+    const e = new Evening(0, testAgent, testCounter);
+    void e.usePhoto(samplePhoto);
+    await settle();
+    e.confirmCount();
+    await settle();
+    e.approve();
+    const offer = e.s.offer!;
+    assert.deepEqual([offer.units, offer.perPack, e.boxes.length], [16, 3, 5]);
+    for (const box of e.boxes) {
+      e.pickBox(box.no);
+      assert.ok(e.placeOrder());
+    }
+    assert.equal(e.offerLeft, 1);
+    assert.equal(offer.status, 'habis', 'no box is left to buy');
+    assert.equal(e.offerIsLive, false);
+    e.cancelOrder(e.s.orders[0].id, true);
+    assert.equal(offer.status, 'live', 'a cancelled box can be bought again');
+    e.pickBox(e.boxes.find((b) => b.status === 'free')!.no);
+    assert.ok(e.placeOrder());
+    assert.equal(offer.status, 'habis');
+    for (const o of e.s.orders) if (o.status === 'bayar') e.markPaid(o.id);
+    e.advanceClock();
+    await settle();
+    assert.equal(e.s.proposal?.followUp, true, 'Pak Kum still plans for the loose bread');
+    assert.equal(e.s.proposal?.units, 1);
+  });
+
   test('a payment still finishes when the owner asks for a new plan', async () => {
     const e = await counted();
     e.approve();
