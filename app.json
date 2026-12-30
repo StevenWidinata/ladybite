@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ladybite",
     "slug": "ladybite",
-    "version": "0.2.0",
+    "version": "1.0.0",
     "scheme": "ladybite",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.ladybite.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#CFE6D6",
         "foregroundImage": "./assets/adaptive-icon.png"
