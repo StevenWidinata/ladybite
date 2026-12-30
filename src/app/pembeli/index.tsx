@@ -31,7 +31,7 @@ export default function CheapBread() {
     const say = evening.closed ? 'Toko sudah tutup. Besok lagi, ya'
       : offer?.status === 'habis' ? 'Roti murah malam ini sudah habis'
       : membersOnly ? 'Ada roti murah khusus pelanggan'
-      : donation ? 'Sisa roti malam ini didonasikan'
+      : donation ? 'Roti malam ini sudah dibagikan untuk yang membutuhkan'
       : 'Belum ada roti murah malam ini';
     return (
       <Shell
