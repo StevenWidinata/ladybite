@@ -1,5 +1,6 @@
 /** Calls Gemini through the Interactions API. Nothing is stored at Google (`store: false`). */
 import { AgentError } from '../../../src/features/agent/protocol.ts';
+import { listOf } from '../_shared/http.ts';
 
 export type FunctionCall = { type: 'function_call'; id: string; name: string; arguments?: unknown };
 /** Steps go back to the model exactly as received, so unknown fields must survive. */
@@ -90,3 +91,9 @@ function retell(input: ModelStep[]): ModelStep[] {
     return [{ type: 'user_input', content: [{ type: 'text', text }] }];
   });
 }
+
+const DEFAULT_MODELS = 'gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-3.5-flash-lite';
+
+/** Best first. Empty while there is no key. */
+export const geminis = (apiKey?: string, names?: string): Model[] =>
+  apiKey ? listOf(names || DEFAULT_MODELS).map((model) => gemini({ apiKey, model })) : [];

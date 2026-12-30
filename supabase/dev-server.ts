@@ -3,15 +3,12 @@ import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import type { ReadableStream as NodeStream } from 'node:stream/web';
 
-import { gemini } from './functions/agent/gemini.ts';
+import { listOf } from './functions/_shared/http.ts';
+import { geminis } from './functions/agent/gemini.ts';
 import { createHandler } from './functions/agent/handler.ts';
 
 const { AI_API_KEY, AI_MODEL, ALLOWED_ORIGINS, HOST = '127.0.0.1', PORT = '8787' } = process.env;
-const names = (AI_MODEL || 'gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-3.5-flash-lite').split(',').map((m) => m.trim()).filter(Boolean);
-const handle = createHandler({
-  models: AI_API_KEY ? names.map((model) => gemini({ apiKey: AI_API_KEY, model })) : [],
-  origins: (ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
-});
+const handle = createHandler({ models: geminis(AI_API_KEY, AI_MODEL), origins: listOf(ALLOWED_ORIGINS) });
 
 createServer(async (req, res) => {
   const left = new AbortController();
@@ -35,5 +32,5 @@ createServer(async (req, res) => {
     res.end();
   }
 }).listen(Number(PORT), HOST, () => {
-  console.log(`Agen siap di http://${HOST}:${PORT}/agent, ${AI_API_KEY ? `model ${names.join(', ')}` : 'tetapi AI_API_KEY belum diisi'}`);
+  console.log(`Agen siap di http://${HOST}:${PORT}/agent, ${AI_API_KEY ? 'kunci AI terisi' : 'tetapi AI_API_KEY belum diisi'}`);
 });

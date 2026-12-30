@@ -1,7 +1,7 @@
 /** The parts that only exist on Supabase: settings, the database and background work. */
 import { createClient } from '@supabase/supabase-js';
 
-import { gemini } from '../agent/gemini.ts';
+import { geminis } from '../agent/gemini.ts';
 import type { Payment, Store } from '../shop/shop.ts';
 import { listOf } from './http.ts';
 
@@ -23,11 +23,7 @@ function secretKey() {
 /** Skips row level security, so every use below picks its rows by shop or by user. */
 export const admin = createClient(env('SUPABASE_URL')!, secretKey(), { auth: { persistSession: false, autoRefreshToken: false } });
 
-const DEFAULT_MODELS = 'gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-3.5-flash-lite';
-export function models() {
-  const apiKey = env('AI_API_KEY');
-  return apiKey ? listOf(env('AI_MODEL') ?? DEFAULT_MODELS).map((model) => gemini({ apiKey, model })) : [];
-}
+export const models = () => geminis(env('AI_API_KEY'), env('AI_MODEL'));
 
 export async function takeTicket(key: string, max: number, seconds: number) {
   const { data, error } = await admin.rpc('take_ticket', { p_key: key, p_max: max, p_seconds: seconds });
