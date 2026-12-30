@@ -1,6 +1,8 @@
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AlertSwitch } from '@/components/alert-switch';
 import { Button, Stepper } from '@/components/controls';
 import { PriceList } from '@/components/evening-parts';
 import { Ink } from '@/components/ink';
@@ -18,6 +20,11 @@ export default function CheapBread() {
   const evening = useEvening();
   const router = useRouter();
   const { offer, donation } = evening.s;
+  const focused = useIsFocused();
+  const { newOffer } = evening;
+  useEffect(() => {
+    if (focused && newOffer) evening.seeOffer();
+  }, [focused, newOffer, evening]);
 
   if (!offer || !evening.offerIsVisible) {
     const membersOnly = evening.offerIsLive;
@@ -43,6 +50,7 @@ export default function CheapBread() {
           />
         )}
         {membersOnly && <T>Daftarnya gratis. Setelah itu kamu bisa lihat semua penawaran menjelang tutup.</T>}
+        <AlertSwitch />
         <PriceList large />
       </Shell>
     );
@@ -50,7 +58,7 @@ export default function CheapBread() {
 
   const picked = [...evening.s.cartBoxes].sort((a, b) => a - b);
   const label = !evening.cartUnits ? (offer.type === 'pack' ? 'Pilih kotak dulu' : 'Pilih jumlah dulu')
-    : offer.type === 'pack' && picked.length === 1 ? `Pesan kotak nomor ${picked[0]}, ${rupiah(evening.cartTotal)}`
+    : offer.type === 'pack' && picked.length === 1 ? `Pesan kotak ${picked[0]}, ${rupiah(evening.cartTotal)}`
     : offer.type === 'pack' ? `Pesan ${evening.s.cart.pack} kotak, ${rupiah(evening.cartTotal)}`
     : `Pesan ${evening.cartUnits} roti, ${rupiah(evening.cartTotal)}`;
   const order = () => {
@@ -74,6 +82,7 @@ export default function CheapBread() {
       <KumSays lines={['Selamat malam, orang baik! Roti kami sudah menunggu dijemput.', 'Roti pilihan hari ini sudah siap menemani malammu.']} />
       {offer.type === 'pack' ? <Packs offer={offer} /> : <Breads offer={offer} />}
       <T color={colors.muted}>Ambil di toko sebelum pukul 21.00.</T>
+      <AlertSwitch />
     </Shell>
   );
 }

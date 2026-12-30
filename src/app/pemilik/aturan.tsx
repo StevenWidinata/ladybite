@@ -1,13 +1,18 @@
-import { Check, Stepper } from '@/components/controls';
+import { useRouter } from 'expo-router';
+
+import { Button, Check, Stepper } from '@/components/controls';
 import { ShopLog } from '@/components/evening-parts';
 import { Help } from '@/components/help';
 import { Block, Row } from '@/components/layout';
 import { Shell } from '@/components/shell';
 import { OFFER_NOTES, OFFER_TYPES, rupiah, type OfferType } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
+import { useWide } from '@/theme/use-wide';
 
 export default function ShopRules() {
   const evening = useEvening();
+  const router = useRouter();
+  const wide = useWide();
   const { maxDiscount, floor, types } = evening.s.rules;
   const products = evening.s.products.filter((p) => p.active);
   const priciest = [...products].sort((a, b) => b.price - a.price)[0];
@@ -15,6 +20,7 @@ export default function ShopRules() {
   const lowest = cheapest && evening.discounted(cheapest, maxDiscount);
   return (
     <Shell role="pemilik" face="bu" say="Bu Kum yang pegang aturan." compact side={<ShopLog />}>
+      {!wide && <Button kind="pale" label="Lihat daftar roti" onPress={() => router.replace('/pemilik/roti')} />}
       <Block title="Batas untuk agen">
         <Row
           label="Diskon maksimum"

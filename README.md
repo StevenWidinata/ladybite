@@ -3,7 +3,7 @@
 > **Every bite finds a home.**
 > Agen AI yang membantu toko roti dan kafe kecil mengurangi sisa makanan harian tanpa merusak citra *brand*.
 
-**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. AI menghitung roti dari foto etalase, lalu staf mengoreksinya. Kode QR pesanan bisa dipindai dengan kamera. Agen AI menyusun rencana lewat *tool calling* di *server* kecil yang untuk sementara dijalankan di komputer sendiri. Login dan pembayaran masih simulasi, dan basis data belum dipasang.
+**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. AI menghitung roti dari foto etalase, lalu staf mengoreksinya. Kode QR pesanan bisa dipindai dengan kamera. Agen AI menyusun rencana lewat *tool calling* di *server* kecil yang untuk sementara dijalankan di komputer sendiri. Data malam ini dan riwayatnya tersimpan di perangkat. Layar masuk dan daftar sudah ada tetapi belum aktif, pembayaran masih simulasi, dan basis data belum dipasang.
 
 | | |
 |---|---|
@@ -27,7 +27,9 @@ Ladybite mengurus proses itu dari awal sampai makanan diambil. Agen menyusun ren
 2. **Rencana yang menjaga *brand*.** Agen memilih penawaran tertutup, paket kejutan, donasi, atau diskon terbuka sesuai aturan pemilik.
 3. **Persetujuan pemilik.** Penawaran, perubahan harga, donasi, dan *refund* tidak berjalan sebelum di-ACC.
 4. **Penyesuaian otomatis.** Jika penawaran belum laku, agen menyusun rencana baru dan meminta ACC lagi.
-5. **Pesan, ambil, dan cegah.** Pembeli membayar dalam mode uji dan mengambil pesanan dengan kode QR. Setelah itu, agen menyarankan jumlah produksi berikutnya.
+5. **Pesan, ambil, dan cegah.** Pembeli membayar dalam mode uji dan mengambil pesanan dengan kode QR. Setelah itu, aplikasi menyarankan jumlah produksi berikutnya.
+6. **Kabar roti murah.** Pembeli yang mengizinkan mendapat notifikasi saat penawaran di-ACC. Untuk sekarang hanya di perangkat yang sama, selama aplikasi terbuka.
+7. **Dampak dan riwayat.** Setiap malam yang selesai dicatat: roti terjual, didonasikan, tersisa, uang yang kembali, dan perkiraan emisi. Data contoh ditandai dan tidak dicampur dengan data toko.
 
 ### Alur kerja
 
@@ -73,6 +75,12 @@ Model memilih sendiri alat yang dipakai dan urutannya. Setiap pemanggilan alat t
 Penghitung foto memakai alat `report_count`. Roti yang meragukan ditandai supaya staf menghitungnya lagi, dan foto yang gelap, buram, atau tanpa roti ditolak alih-alih ditebak. Foto dikecilkan di HP sebelum dikirim dan tidak disimpan oleh *server* Ladybite.
 
 Tidak ada alat untuk mengubah harga, stok, atau penawaran, jadi agen tidak bisa menjalankan apa pun tanpa ACC. Jika AI tidak bisa dihubungi, pemilik dapat mencoba lagi atau memakai rencana cadangan dari aturan tetap, yang ditandai bukan buatan AI.
+
+### Cara menghitung dampak
+
+- **Roti selamat** adalah roti berisiko sisa yang akhirnya terjual atau didonasikan. Pembelian dari pembeli simulasi mode demo disebutkan terpisah di layar.
+- **Saran produksi** adalah rata-rata produksi maksimal 7 malam terakhir dikurangi 60% rata-rata sisanya. Pemilik tetap harus menekan ACC.
+- **Emisi** adalah perkiraan kasar: jumlah roti selamat × 60 g (asumsi kami) × 977 g CO2e per 800 g roti. Angka 977 g adalah batas bawah dari [Espinoza-Orias dkk. (2011)](https://doi.org/10.1007/s11367-011-0271-0) untuk roti tawar di Inggris.
 
 ## Dukungan Platform
 
@@ -150,7 +158,7 @@ npm run agent
 
 Saat mencoba di HP, jalankan `HOST=0.0.0.0 npm run agent` dan isi `EXPO_PUBLIC_AGENT_URL` dengan `http://<alamat IP komputer>:8787/agent`.
 
-Pilih peran di layar pertama. **Mode demo** di layar yang sama dipakai untuk memajukan jam, mencoba foto contoh yang terlalu gelap, atau mengulang dari 19.00.
+Pilih peran di layar pertama. **Mode demo** di layar yang sama dipakai untuk memajukan jam, mencoba foto contoh yang terlalu gelap, atau mengulang dari 19.00. Riwayat malam tetap tersimpan saat mengulang, dan bisa dihapus di halaman **Dampak**.
 
 Kamera di browser hanya terbuka lewat `localhost` atau `https`. Pesanan masih tersimpan di satu perangkat, jadi kode QR yang dipindai harus berasal dari pesanan yang dibuat di perangkat yang sama.
 

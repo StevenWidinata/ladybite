@@ -8,6 +8,7 @@
 
 import { AgentError, TOOL_TITLES, type AgentClient, type AgentErrorCode, type CountClient, type PhotoProblem, type ShopSnapshot, type ToolName } from '../agent/protocol.ts';
 import { guessBread, type BreadIcon } from './breads.ts';
+import { isoDate, MAX_NIGHTS, suggestMade, type Night } from './history.ts';
 import {
   backupChoice, buildPlan, discountedPrice, nearest500, OFFER_TYPES, PARTNER, planProblem, REJECT_REASONS, rupiah, sum,
   type Choice, type Item, type OfferType, type Plan, type Rejection, type RejectReason, type Rules, type Stock,
@@ -115,6 +116,8 @@ type State = {
   cartBoxes: number[];
   soldBy: Record<string, number>;
   offerSold: number;
+  /** Part of `offerSold` bought by the demo's made-up buyers. */
+  simulatedSold: number;
   revenue: number;
   log: LogEntry[];
   advice: Advice[];
@@ -194,6 +197,7 @@ const freshState = (): State => ({
   cartBoxes: [],
   soldBy: {},
   offerSold: 0,
+  simulatedSold: 0,
   revenue: 0,
   log: [{ time: clockText(CLOCK[0]), who: 'Toko', text: 'Toko siap, tutup pukul 21.00' }],
   advice: [],
@@ -201,8 +205,32 @@ const freshState = (): State => ({
   toast: '',
 });
 
+/** Raise this when saved evenings of an older version no longer fit. */
+const SAVE_VERSION = 1;
+
+/** A quick look at saved data: every field is there and has the right kind of value. */
+function looksLikeState(value: unknown): value is State {
+  if (!value || typeof value !== 'object') return false;
+  const kind = (v: unknown) => (Array.isArray(v) ? 'array' : typeof v);
+  const saved = value as Record<string, unknown>;
+  const fits = Object.entries(freshState()).every(([key, v]) => key in saved && (v === null || kind(v) === kind(saved[key])));
+  return fits && (saved.products as Product[]).length > 0
+    && (saved.products as Product[]).every((p) => typeof p?.id === 'string' && typeof p.name === 'string'
+      && [p.price, p.made, p.count, p.expected].every(Number.isFinite));
+}
+
 export class Evening {
   s: State = freshState();
+  /** Finished evenings, oldest first. Starting over keeps them. */
+  history: Night[] = [];
+  /** The buyer wants a phone alert for new offers. */
+  alerts = false;
+  /** Shows the phone alert. Set by the app, so tests stay silent. */
+  onOffer?: (alert: { title: string; body: string }) => void;
+  /** The buyer has looked at the current offer. */
+  private offerSeen = true;
+  /** This evening's entry in `history`, once the shop is closed. */
+  private tonight: Night | null = null;
   /** Bumped on every change, so React knows when to draw again. */
   version = 0;
   private listeners = new Set<() => void>();
@@ -231,6 +259,7 @@ export class Evening {
   };
 
   private changed() {
+    this.updateTonight();
     this.version++;
     this.listeners.forEach((f) => f());
   }
@@ -269,6 +298,16 @@ export class Evening {
   get waitingForOwner() { return (this.s.proposal ? 1 : 0) + this.refunds.length; }
   get offerIsLive() { return this.s.offer?.status === 'live' && !this.closed; }
   get offerIsVisible() { return this.offerIsLive && (this.s.member || this.s.offer?.type === 'open'); }
+  /** A visible offer that the buyer has not looked at yet. */
+  get newOffer() { return this.offerIsVisible && !this.offerSeen; }
+  get offerAlert() {
+    const offer = this.s.offer;
+    if (!offer) return null;
+    const what = offer.type === 'pack'
+      ? `${Math.floor(this.offerLeft / offer.perPack)} paket kejutan isi ${offer.perPack} roti, ${rupiah(offer.price)} per paket.`
+      : `${this.offerLeft} roti diskon ${offer.discount}%.`;
+    return { title: `Ada roti murah di ${SHOP}`, body: `${what} Ambil sebelum pukul ${clockText(CLOSING)}.` };
+  }
   get cartUnits() {
     return this.s.offer ? sum(Object.values(this.s.cart), (n) => n) * this.s.offer.perPack : 0;
   }
@@ -624,6 +663,9 @@ export class Evening {
         type: p.type, discount: p.discount, perPack: p.perPack, price: p.price, normalPrice: p.normalPrice,
         units: p.units, moved: 0, status: 'live', items: p.items.map((i) => ({ ...i, left: i.qty })),
       };
+      this.offerSeen = false;
+      const alert = this.offerAlert;
+      if (alert && this.alerts && this.offerIsVisible) this.onOffer?.(alert);
     }
     s.cart = {};
     s.cartBoxes = [];
@@ -746,6 +788,17 @@ export class Evening {
   }
 
   // ---- buyer
+
+  seeOffer() {
+    if (!this.newOffer) return;
+    this.offerSeen = true;
+    this.changed();
+  }
+
+  setAlerts(on: boolean) {
+    this.alerts = on;
+    this.changed();
+  }
 
   join() {
     this.s.member = true;
@@ -891,6 +944,7 @@ export class Evening {
 
   private sellFromOffer(offer: Offer, units: number) {
     const items = this.takeStock(offer, units);
+    this.s.simulatedSold += units;
     this.s.revenue += nearest500(offer.perPack > 1
       ? (units / offer.perPack) * offer.price
       : sum(items, (i) => i.qty * this.discounted(this.product(i.id), offer.discount)));
@@ -936,11 +990,112 @@ export class Evening {
     if (s.run) s.run.status = 'selesai';
     this.note('Toko', 'Toko tutup');
     if (s.count === 'done') {
-      s.advice = this.activeProducts.map((p) => ({
-        id: p.id, from: p.made, to: Math.max(0, p.made - Math.round(this.surplus(p) * 0.6)),
-      }));
+      this.recordNight();
+      s.advice = this.activeProducts.map((p) => ({ id: p.id, from: p.made, to: suggestMade(this.history, p.id) ?? p.made }));
     }
     s.adviceStatus = s.advice.length ? 'usulan' : 'kosong';
+  }
+
+  private recordNight() {
+    this.tonight = {
+      date: isoDate(new Date()),
+      counted: this.totalCount, atRisk: this.atRisk, donated: this.donated,
+      sold: 0, wasted: 0, revenue: 0, simulated: 0,
+      breads: this.activeProducts.map((p) => ({ id: p.id, name: p.name, icon: p.icon, made: p.made, over: this.surplus(p) })),
+    };
+    this.history = [...this.history, this.tonight].slice(-MAX_NIGHTS);
+    this.updateTonight();
+  }
+
+  /** Refunds and late payments can still change the money after closing. */
+  private updateTonight() {
+    const night = this.tonight;
+    if (!night) return;
+    night.sold = this.s.offerSold;
+    night.revenue = this.s.revenue;
+    night.simulated = this.s.simulatedSold;
+    night.wasted = Math.max(0, night.atRisk - night.sold - night.donated);
+  }
+
+  clearHistory() {
+    this.tonight = null;
+    this.history = [];
+    this.say('Riwayat dihapus');
+  }
+
+  /** The next evening keeps the breads, the baking plan and the shop rules. */
+  startNextNight() {
+    if (!this.closed) return false;
+    if (this.refunds.length) {
+      this.say('Putuskan refund dulu');
+      return false;
+    }
+    const { products, rules, member } = this.s;
+    this.stopWork();
+    this.tonight = null;
+    this.offerSeen = true;
+    this.s = { ...freshState(), rules, member, products: products.map((p) => ({ ...p, count: 0, fit: true })) };
+    this.say('Malam baru dimulai');
+    return true;
+  }
+
+  // ---- saving
+
+  /** Everything to continue later. The photo stays out: it is large and only needed while counting. */
+  save() {
+    const { s } = this;
+    const offers = [...new Set([...(s.offer ? [s.offer] : []), ...s.orders.map((o) => o.offer)])];
+    return JSON.stringify({
+      v: SAVE_VERSION,
+      s: {
+        ...s, photo: null, camera: null, toast: '',
+        count: s.count === 'loading' || s.count === 'failed' ? 'none' : s.count,
+        offer: s.offer ? 0 : null,
+        // A payment that was still running did not finish.
+        orders: s.orders.map((o) => ({ ...o, offer: offers.indexOf(o.offer), status: o.status === 'proses' ? 'bayar' : o.status })),
+      },
+      offers,
+      history: this.history,
+      recorded: !!this.tonight,
+      alerts: this.alerts,
+      offerSeen: this.offerSeen,
+      next: [this.nextOrder, this.nextProposal, this.nextProduct],
+    });
+  }
+
+  /** False when there is nothing usable, and then nothing changes. */
+  load(text: string) {
+    try {
+      const data = JSON.parse(text);
+      if (data?.v !== SAVE_VERSION || !looksLikeState(data.s) || !Array.isArray(data.history)) return false;
+      const offers: Offer[] = data.offers;
+      const orders: Order[] = data.s.orders.map((o: Order) => ({ ...o, offer: offers[Number(o.offer)] }));
+      if (orders.some((o) => !o.offer) || !data.next.every(Number.isInteger)) return false;
+      this.stopWork();
+      this.s = { ...data.s, orders, offer: data.s.offer === null ? null : offers[0] };
+      this.history = data.history;
+      this.tonight = data.recorded ? this.history.at(-1) ?? null : null;
+      this.alerts = data.alerts === true;
+      this.offerSeen = data.offerSeen !== false;
+      [this.nextOrder, this.nextProposal, this.nextProduct] = data.next;
+    } catch {
+      return false;
+    }
+    // The agent was cut off halfway, so it starts again.
+    if (this.s.run?.status === 'jalan' && !this.closed) void this.think();
+    else this.changed();
+    return true;
+  }
+
+  /** Forgets everything, also the history. */
+  wipe() {
+    this.stopWork();
+    this.s = freshState();
+    this.history = [];
+    this.tonight = null;
+    this.alerts = false;
+    this.offerSeen = true;
+    this.changed();
   }
 
   sellOut() {
@@ -961,6 +1116,8 @@ export class Evening {
 
   reset() {
     this.stopWork();
+    this.tonight = null;
+    this.offerSeen = true;
     this.s = freshState();
     this.say('Demo diulang dari 19.00');
   }

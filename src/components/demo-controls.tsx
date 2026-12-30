@@ -17,8 +17,8 @@ export function DemoControls() {
       <View style={{ gap: 6, marginVertical: 10 }}>
         <Button
           kind="pale"
-          label={clock === 0 ? 'Majukan jam ke 20.15' : clock === 1 ? 'Majukan jam ke 21.00' : 'Toko sudah tutup'}
-          onPress={() => evening.advanceClock()}
+          label={clock === 0 ? 'Majukan jam ke 20.15' : clock === 1 ? 'Majukan jam ke 21.00' : 'Mulai malam berikutnya'}
+          onPress={() => (clock === 2 ? evening.startNextNight() : evening.advanceClock())}
         />
         <Button kind="pale" label="Habiskan penawaran" onPress={() => evening.sellOut()} />
         <Button kind="pale" label="Ulangi dari 19.00" onPress={() => evening.reset()} />

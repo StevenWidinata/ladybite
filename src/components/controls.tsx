@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import type { Ref } from 'react';
+import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { colors, fonts } from '@/theme/tokens';
@@ -98,11 +99,14 @@ export function Check({ label, note, checked, onPress, accessibilityLabel }: Che
   );
 }
 
-export function Field({ label, style, ...input }: TextInputProps & { label: string }) {
+type FieldProps = TextInputProps & { label: string; error?: string; ref?: Ref<TextInputInstance> };
+
+export function Field({ label, error, style, ...input }: FieldProps) {
   return (
     <View style={[{ gap: 4 }, style]}>
       <T kind="strong" size={15} aria-hidden>{label}</T>
-      <TextInput accessibilityLabel={label} autoComplete="off" placeholderTextColor={colors.muted} style={s.input} {...input} />
+      <TextInput accessibilityLabel={label} autoComplete="off" placeholderTextColor={colors.muted} style={[s.input, !!error && { borderColor: colors.red }]} {...input} />
+      {!!error && <T role="alert" size={15} color={colors.redDark}>{error}</T>}
     </View>
   );
 }

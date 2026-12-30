@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -14,9 +15,11 @@ import { useWide } from '@/theme/use-wide';
 
 export default function Products() {
   const evening = useEvening();
+  const router = useRouter();
   const wide = useWide();
   return (
     <Shell role="pemilik" face="bu" say="Ini roti yang kita jual." compact side={<AddProduct />}>
+      {!wide && <Button kind="pale" label="Lihat aturan toko" onPress={() => router.replace('/pemilik/aturan')} />}
       <Block title="Roti yang dijual">
         {evening.s.products.map((p) => (
           <View key={p.id} style={s.product}>

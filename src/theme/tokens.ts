@@ -11,6 +11,9 @@ export const colors = {
   redDark: '#a92413',
   soft: '#f0ebe4',
   line: '#ddd6cd',
+  /** Donated bread and bread nobody took, in charts. */
+  crust: '#c98414',
+  left: '#8a7f76',
   white: '#ffffff',
 } as const;
 

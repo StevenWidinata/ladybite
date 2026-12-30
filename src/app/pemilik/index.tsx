@@ -188,13 +188,13 @@ function Closed() {
       say={say}
       compact
       side={<ShopLog />}
-      actions={adviceStatus === 'usulan' && (
-        <Button label="ACC produksi besok" onPress={() => evening.approveAdvice()} style={{ flexGrow: 1, maxWidth: 560 }} />
-      )}
+      actions={adviceStatus === 'usulan'
+        ? <Button label="ACC produksi besok" onPress={() => evening.approveAdvice()} style={{ flexGrow: 1, maxWidth: 560 }} />
+        : <Button label="Mulai malam berikutnya" onPress={() => evening.startNextNight()} style={{ flexGrow: 1, maxWidth: 560 }} />}
     >
       <View style={s.recap}>
         {recap.map(([label, value]) => (
-          <View key={label} style={[s.figure, wide && { minWidth: '20%' }]}>
+          <View key={label} style={[s.figure, wide && s.figureWide]}>
             <T kind="small" size={15}>{label}</T>
             <T kind="display" size={38}>{value}</T>
           </View>
@@ -226,7 +226,8 @@ function Refunds() {
 
 const s = StyleSheet.create({
   recap: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
-  figure: { flexGrow: 1, minWidth: '45%' },
+  figure: { minWidth: '50%' },
+  figureWide: { flexGrow: 1, minWidth: '20%' },
   slip: { backgroundColor: colors.soft, padding: 20, gap: 10, maxWidth: 520 },
   pair: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

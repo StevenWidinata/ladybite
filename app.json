@@ -40,7 +40,13 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "color": "#C5301D"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

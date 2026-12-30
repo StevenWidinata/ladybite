@@ -1,6 +1,6 @@
 import { usePathname, useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SHOP } from '@/features/evening/evening';
@@ -35,14 +35,22 @@ const faces = {
 
 export type Face = keyof typeof faces;
 export type Role = 'pemilik' | 'staf' | 'pembeli';
-type Tab = { href: Href & string; label: string; phoneOnly?: boolean; also?: string[] };
+type Tab = {
+  href: Href & string;
+  label: string;
+  also?: string[];
+  /** Phones have room for five, so there this page hides behind the tab with this address. */
+  phoneUnder?: string;
+  phoneLabel?: string;
+};
 
 const tabs: Record<Role, Tab[]> = {
   pemilik: [
     { href: '/pemilik', label: 'Malam ini', also: ['/pemilik/ubah', '/pemilik/tolak'] },
     { href: '/pemilik/catatan', label: 'Catatan' },
-    { href: '/pemilik/aturan', label: 'Aturan' },
-    { href: '/pemilik/roti', label: 'Roti' },
+    { href: '/pemilik/dampak', label: 'Dampak' },
+    { href: '/pemilik/aturan', label: 'Aturan', phoneLabel: 'Toko' },
+    { href: '/pemilik/roti', label: 'Roti', phoneUnder: '/pemilik/aturan' },
   ],
   staf: [
     { href: '/staf', label: 'Hitung' },
@@ -103,6 +111,7 @@ export function Shell({ role, face, say, compact, actions, side, children }: Pro
           </View>
           <ScrollView contentContainerStyle={[s.desk, roomy && s.deskRoomy]}>
             <View role="main" style={[s.work, roomy && { flex: 1 }]}>
+              <OfferNotice role={role} />
               {children}
               {actions && <View style={s.actions}>{actions}</View>}
             </View>
@@ -134,7 +143,7 @@ export function Shell({ role, face, say, compact, actions, side, children }: Pro
         />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.sheet}>
-        <View role="main" style={s.work}>{children}</View>
+        <View role="main" style={s.work}><OfferNotice role={role} />{children}</View>
       </ScrollView>
       {actions && <View style={[s.actions, s.bar]}>{actions}</View>}
       <View style={{ paddingBottom: Math.max(insets.bottom, 8) }}><Nav role={role} /></View>
@@ -143,30 +152,55 @@ export function Shell({ role, face, say, compact, actions, side, children }: Pro
   );
 }
 
+/** Tells a buyer who is on another page that there is a new offer. */
+function OfferNotice({ role }: { role?: Role }) {
+  const evening = useEvening();
+  const router = useRouter();
+  const path = usePathname();
+  if (role !== 'pembeli' || path === '/pembeli' || !evening.newOffer) return null;
+  return (
+    <View role="status" aria-live="polite">
+      <Pressable
+        role="link"
+        onPress={() => router.replace('/pembeli')}
+        style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [s.notice, (hovered || pressed) && { backgroundColor: colors.line }]}
+      >
+        <T kind="strong">Ada roti murah baru</T>
+        <T>{evening.offerAlert?.body}</T>
+        <T kind="strong" style={{ textDecorationLine: 'underline' }}>Lihat rotinya</T>
+      </Pressable>
+    </View>
+  );
+}
+
 function Nav({ role }: { role?: Role }) {
   const path = usePathname();
   const router = useRouter();
   const wide = useWide();
+  const tight = useWindowDimensions().width < 360;
   const evening = useEvening();
   if (!role) return null;
-  const items: Tab[] = [...tabs[role], { href: '/', label: wide ? 'Ganti peran' : 'Peran' }];
+  const items: Tab[] = [...tabs[role].filter((t) => wide || !t.phoneUnder), { href: '/', label: wide ? 'Ganti peran' : 'Peran' }];
   return (
     <View role="navigation" accessibilityLabel="Menu" style={[s.nav, !wide && s.navPhone]}>
       {items.map((tab) => {
-        const current = tab.href === path || !!tab.also?.includes(path) || (tab.href === '/pembeli/pesanan' && path.startsWith(tab.href));
-        const waiting = tab.href === '/pemilik' && !current && evening.waitingForOwner;
+        const current = tab.href === path || !!tab.also?.includes(path) || (tab.href === '/pembeli/pesanan' && path.startsWith(tab.href))
+          || (!wide && tabs[role].some((t) => t.phoneUnder === tab.href && t.href === path));
+        const waiting = current ? 0
+          : tab.href === '/pemilik' ? evening.waitingForOwner
+          : tab.href === '/pembeli' && evening.newOffer ? 1 : 0;
         return (
           <Pressable
             key={tab.href}
             role="link"
             aria-current={current ? 'page' : undefined}
             onPress={() => router.replace(tab.href)}
-            style={[s.tab, !wide && { paddingHorizontal: 6 }]}
+            style={[s.tab, !wide && { paddingHorizontal: tight ? 3 : 6 }]}
           >
             {({ hovered }: { hovered?: boolean }) => (
               <>
-                <T kind="strong" size={wide ? 16 : 15} color={hovered ? colors.red : colors.ink}>
-                  {tab.label}{waiting ? ` (${waiting})` : ''}
+                <T kind="strong" size={wide ? 16 : tight ? 14 : 15} color={hovered ? colors.red : colors.ink}>
+                  {(!wide && tab.phoneLabel) || tab.label}{waiting ? ` (${waiting})` : ''}
                 </T>
                 {current && <Ink name="underline" color={colors.red} width={0} height={9} style={s.underline} />}
               </>
@@ -194,6 +228,7 @@ const s = StyleSheet.create({
   sheet: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, width: '100%', maxWidth: 600, alignSelf: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bar: { paddingHorizontal: 20, paddingVertical: 8, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  notice: { backgroundColor: colors.pink, padding: 14, gap: 4 },
   nav: { flexDirection: 'row' },
   navPhone: { justifyContent: 'space-between', paddingHorizontal: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
   tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 },
