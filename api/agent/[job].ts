@@ -4,7 +4,9 @@ import { createHandler } from '../../supabase/functions/agent/handler.ts';
 import { listOf } from '../../supabase/functions/_shared/http.ts';
 
 const { AI_API_KEY, AI_MODEL, ALLOWED_ORIGINS, VERCEL_PROJECT_PRODUCTION_URL, VERCEL_URL } = process.env;
-const ownPages = [VERCEL_PROJECT_PRODUCTION_URL, VERCEL_URL].flatMap((host) => host ? [`https://${host}`] : []);
+/** Vercel names only one production address, and the web app has two. */
+const PAGES = ['ladybite.vercel.app', 'ladybite-app.vercel.app'];
+const ownPages = [...PAGES, VERCEL_PROJECT_PRODUCTION_URL, VERCEL_URL].flatMap((host) => host ? [`https://${host}`] : []);
 const handle = createHandler({ models: geminis(AI_API_KEY, AI_MODEL), origins: [...ownPages, ...listOf(ALLOWED_ORIGINS)] });
 
 export const maxDuration = 120;
