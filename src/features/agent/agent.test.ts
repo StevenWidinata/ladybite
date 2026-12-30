@@ -127,8 +127,9 @@ describe('backup models', { concurrency: true }, () => {
     assert.equal(events.at(-1)?.type, 'plan');
     assert.ok(!events.some((e) => e.type === 'wait'));
     assert.equal(first.inputs.length, 2);
-    assert.ok(!second.inputs[0].some((s) => s.type === 'thought'));
-    assert.equal(second.inputs[0].filter((s) => s.type === 'function_result').length, 2);
+    // Gemini refuses the signed steps of another model, so the results arrive as text.
+    assert.ok(second.inputs[0].every((s) => s.type === 'user_input'));
+    assert.match(JSON.stringify(second.inputs[0]), /get_leftovers.+units_available_for_plan.+get_brand_rules.+max_discount/);
   });
 });
 

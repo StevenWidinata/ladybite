@@ -71,11 +71,22 @@ export function withBackup(models: Model[]): Model {
         error = e;
         if (!(e instanceof AgentError) || request.signal.aborted) throw e;
         current = (current + 1) % models.length;
-        // A model cannot read the signed thoughts of another one.
-        const readable = request.input.filter((s) => s.type !== 'thought');
-        request.input.splice(0, request.input.length, ...readable);
+        request.input.splice(0, request.input.length, ...retell(request.input));
       }
     }
     throw error;
   };
+}
+
+/** Models sign their thoughts and tool calls, and refuse those of another model. So the next one gets the results as text. */
+function retell(input: ModelStep[]): ModelStep[] {
+  const calls = new Map(input.filter((s) => s.type === 'function_call').map((s) => [s.id, s]));
+  return input.flatMap((step) => {
+    if (step.type === 'user_input') return [step];
+    if (step.type !== 'function_result') return [];
+    const args = JSON.stringify(calls.get(step.call_id)?.arguments ?? {});
+    const result = (step.result as { text?: string }[]).map((part) => part.text ?? '').join(' ');
+    const text = `Alat ${String(step.name)} sudah dipanggil dengan ${args}. Hasilnya: ${result}`;
+    return [{ type: 'user_input', content: [{ type: 'text', text }] }];
+  });
 }

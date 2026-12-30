@@ -61,8 +61,8 @@ export default function CheapBread() {
     : offer.type === 'pack' && picked.length === 1 ? `Pesan kotak ${picked[0]}, ${rupiah(evening.cartTotal)}`
     : offer.type === 'pack' ? `Pesan ${evening.s.cart.pack} kotak, ${rupiah(evening.cartTotal)}`
     : `Pesan ${evening.cartUnits} roti, ${rupiah(evening.cartTotal)}`;
-  const order = () => {
-    const placed = evening.placeOrder();
+  const order = async () => {
+    const placed = await evening.submitOrder();
     if (placed) router.push(`/pembeli/pesanan/${placed.id}`);
   };
   return (

@@ -1,5 +1,5 @@
 /** Ink drawings for more kinds of bread, and the surprise box, drawn in the same pen as ink-art. */
-import type { InkArt } from './ink-art';
+import type { InkArt } from './ink-art.ts';
 
 export const breadArt = {
   tawar: {

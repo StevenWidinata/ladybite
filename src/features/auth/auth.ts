@@ -1,13 +1,10 @@
-export type AuthProblem = 'wrong' | 'taken' | 'offline';
+export type AuthProblem = 'wrong' | 'taken' | 'weak' | 'confirm' | 'limit' | 'offline';
 /** What the server must offer. It decides the role, never the person who signs up. */
 export type AuthClient = {
   signIn(email: string, password: string): Promise<{ role: 'pemilik' | 'staf' | 'pembeli' } | { problem: AuthProblem }>;
-  /** Always makes a buyer. */
-  signUp(name: string, email: string, password: string): Promise<{ role: 'pembeli' } | { problem: AuthProblem }>;
+  /** Always makes a buyer. Shops hand out the other roles. */
+  signUp(name: string, email: string, password: string): Promise<{ role: 'pemilik' | 'staf' | 'pembeli' } | { problem: AuthProblem }>;
 };
-
-/** Empty until Supabase is connected. Nothing typed in the forms is sent or saved before that. */
-export const authClient = null as AuthClient | null;
 
 export type AccountFields = { name?: string; email: string; password: string };
 export type AccountErrors = Partial<Record<keyof AccountFields, string>>;

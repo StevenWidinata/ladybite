@@ -2,8 +2,8 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View, type TextInputInstance } from 'react-native';
 
-import { accountErrors, authClient, PASSWORD_MIN, type AccountErrors, type AuthProblem } from '@/features/auth/auth';
-import { useEvening } from '@/features/evening/use-evening';
+import { accountErrors, PASSWORD_MIN, type AccountErrors, type AuthProblem } from '@/features/auth/auth';
+import { authClient } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 import { useWide } from '@/theme/use-wide';
 
@@ -14,13 +14,15 @@ import { T } from './text';
 const problems: Record<AuthProblem, string> = {
   wrong: 'Email atau kata sandinya tidak cocok.',
   taken: 'Email ini sudah punya akun. Coba masuk saja.',
+  weak: 'Kata sandinya terlalu mudah ditebak. Coba yang lebih panjang.',
+  confirm: 'Cek emailmu dan buka tautan di dalamnya, lalu masuk di sini.',
+  limit: 'Terlalu sering dicoba. Tunggu beberapa menit, ya.',
   offline: 'Server tidak bisa dihubungi. Cek internetmu, lalu coba lagi.',
 };
 
 /** Signing in, or making a buyer account. */
 export function AccountForm({ isNew }: { isNew?: boolean }) {
   const router = useRouter();
-  const evening = useEvening();
   const wide = useWide();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -47,7 +49,6 @@ export function AccountForm({ isNew }: { isNew?: boolean }) {
         ? await authClient.signUp(name.trim(), email.trim(), password)
         : await authClient.signIn(email.trim(), password);
       if ('problem' in answer) return setProblem(problems[answer.problem]);
-      evening.say(isNew ? 'Akunmu sudah jadi' : 'Kamu sudah masuk');
       router.replace(`/${answer.role}`);
     } catch {
       setProblem(problems.offline);

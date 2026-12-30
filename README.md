@@ -3,7 +3,7 @@
 > **Every bite finds a home.**
 > Agen AI yang membantu toko roti dan kafe kecil mengurangi sisa makanan harian tanpa merusak citra *brand*.
 
-**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. AI menghitung roti dari foto etalase, lalu staf mengoreksinya. Kode QR pesanan bisa dipindai dengan kamera. Agen AI menyusun rencana lewat *tool calling* di *server* kecil yang untuk sementara dijalankan di komputer sendiri. Data malam ini dan riwayatnya tersimpan di perangkat. Layar masuk dan daftar sudah ada tetapi belum aktif, pembayaran masih simulasi, dan basis data belum dipasang.
+**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. AI menghitung roti dari foto etalase, lalu staf mengoreksinya. Kode QR pesanan bisa dipindai dengan kamera. Agen AI menyusun rencana lewat *tool calling* di *server* kecil yang untuk sementara dijalankan di komputer sendiri. Data malam ini dan riwayatnya tersimpan di perangkat. Akun, toko bersama untuk banyak HP, dan pembayaran Midtrans mode uji sudah dibuat dan diuji dengan Supabase lokal, tetapi belum dipasang di proyek Supabase daring. Tanpa Supabase, aplikasi berjalan dalam mode demo dengan pembayaran simulasi.
 
 | | |
 |---|---|
@@ -28,7 +28,7 @@ Ladybite mengurus proses itu dari awal sampai makanan diambil. Agen menyusun ren
 3. **Persetujuan pemilik.** Penawaran, perubahan harga, donasi, dan *refund* tidak berjalan sebelum di-ACC.
 4. **Penyesuaian otomatis.** Jika penawaran belum laku, agen menyusun rencana baru dan meminta ACC lagi.
 5. **Pesan, ambil, dan cegah.** Pembeli membayar dalam mode uji dan mengambil pesanan dengan kode QR. Setelah itu, aplikasi menyarankan jumlah produksi berikutnya.
-6. **Kabar roti murah.** Pembeli yang mengizinkan mendapat notifikasi saat penawaran di-ACC. Untuk sekarang hanya di perangkat yang sama, selama aplikasi terbuka.
+6. **Kabar roti murah.** Pembeli yang mengizinkan mendapat notifikasi saat penawaran di-ACC. Untuk sekarang hanya selama aplikasi terbuka.
 7. **Dampak dan riwayat.** Setiap malam yang selesai dicatat: roti terjual, didonasikan, tersisa, uang yang kembali, dan perkiraan emisi. Data contoh ditandai dan tidak dicampur dengan data toko.
 
 ### Alur kerja
@@ -76,6 +76,17 @@ Penghitung foto memakai alat `report_count`. Roti yang meragukan ditandai supaya
 
 Tidak ada alat untuk mengubah harga, stok, atau penawaran, jadi agen tidak bisa menjalankan apa pun tanpa ACC. Jika AI tidak bisa dihubungi, pemilik dapat mencoba lagi atau memakai rencana cadangan dari aturan tetap, yang ditandai bukan buatan AI.
 
+### Toko bersama
+
+Setelah masuk dengan akun, pemilik, staf, dan pembeli memakai malam yang sama dari HP masing-masing.
+
+- HP tidak pernah menulis ke basis data. Semua perubahan lewat fungsi `shop`, yang memeriksa sesi, peran, isi permintaan, lalu aturan toko yang sama dengan mode demo.
+- Setiap perubahan menaikkan nomor versi. Jika dua orang memesan kotak yang sama bersamaan, hanya satu yang berhasil.
+- Pembeli hanya menerima penawaran dan pesanannya sendiri. Staf tidak menerima data uang masuk.
+- Pendaftaran selalu membuat akun pembeli. Peran pemilik dan staf hanya bisa diberikan lewat *server*.
+- Jumlah yang dibayar diambil dari pesanan di *server*, dan kabar pembayaran hanya diterima jika tanda tangan Midtrans cocok. Pesanan yang belum dibayar dilepas setelah 15 menit.
+- Persetujuan *refund* mengubah status pesanan. Pengembalian dana di Midtrans belum otomatis.
+
 ### Cara menghitung dampak
 
 - **Roti selamat** adalah roti berisiko sisa yang akhirnya terjual atau didonasikan. Pembelian dari pembeli simulasi mode demo disebutkan terpisah di layar.
@@ -97,7 +108,7 @@ Ladybite adalah aplikasi HP untuk Android dan iPhone dari satu basis kode. Pemil
 |---|---|
 | Aplikasi HP | Expo (React Native), TypeScript |
 | *Server* | Supabase Edge Functions |
-| Basis data, login, dan foto | Supabase (PostgreSQL, Auth, Storage) |
+| Basis data, login, dan kabar langsung | Supabase (PostgreSQL, Auth, Realtime) |
 | Validasi data | Zod |
 | Agen AI | Gemini 3 Flash lewat Interactions API, dengan Gemini 3.1 Flash-Lite dan 3.5 Flash-Lite sebagai cadangan |
 | Pembayaran | Midtrans Sandbox (mode uji, tanpa uang sungguhan) |
@@ -121,8 +132,8 @@ Versi pasti setiap *library* mengikuti `package.json`.
 
 | Variabel | Kegunaan |
 |---|---|
-| `EXPO_PUBLIC_AGENT_URL` | Alamat *server* agen. Boleh kosong saat mencoba di browser pada komputer yang sama |
-| `EXPO_PUBLIC_SUPABASE_URL` | Alamat proyek Supabase |
+| `EXPO_PUBLIC_AGENT_URL` | Alamat *server* agen. Boleh kosong saat mencoba di browser pada komputer yang sama, atau saat Supabase sudah diisi |
+| `EXPO_PUBLIC_SUPABASE_URL` | Alamat proyek Supabase. Kosong berarti hanya mode demo |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Kunci publik Supabase |
 
 **Server.** Salin `supabase/functions/.env.example` menjadi `supabase/functions/.env`. Nilai ini hanya disimpan di *server*.
@@ -133,6 +144,14 @@ Versi pasti setiap *library* mengikuti `package.json`.
 | `AI_MODEL` | Model utama lalu cadangannya, dipisah koma. Kosong berarti memakai bawaan |
 | `ALLOWED_ORIGINS` | Alamat web yang boleh memakai agen. Kosong berarti hanya `localhost` |
 | `MIDTRANS_SERVER_KEY` | *Server key* dari Midtrans Sandbox |
+
+**Pembuatan akun demo.** Salin `supabase/.env.example` menjadi `supabase/.env`. Berkas ini hanya dipakai di komputer sendiri oleh `npm run accounts`.
+
+| Variabel | Kegunaan |
+|---|---|
+| `SUPABASE_URL` | Alamat proyek Supabase |
+| `SUPABASE_SECRET_KEY` | Kunci rahasia proyek. Bisa membuka semua data, jadi jangan dibagikan |
+| `DEMO_PASSWORD` | Kata sandi ketiga akun demo, minimal 12 karakter |
 
 ## Getting Started
 
@@ -160,34 +179,41 @@ Saat mencoba di HP, jalankan `HOST=0.0.0.0 npm run agent` dan isi `EXPO_PUBLIC_A
 
 Pilih peran di layar pertama. **Mode demo** di layar yang sama dipakai untuk memajukan jam, mencoba foto contoh yang terlalu gelap, atau mengulang dari 19.00. Riwayat malam tetap tersimpan saat mengulang, dan bisa dihapus di halaman **Dampak**.
 
-Kamera di browser hanya terbuka lewat `localhost` atau `https`. Pesanan masih tersimpan di satu perangkat, jadi kode QR yang dipindai harus berasal dari pesanan yang dibuat di perangkat yang sama.
+Kamera di browser hanya terbuka lewat `localhost` atau `https`. Dalam mode demo pesanan tersimpan di satu perangkat, jadi kode QR yang dipindai harus berasal dari pesanan yang dibuat di perangkat yang sama.
 
 ```bash
-npm test             # aturan toko, stok, persetujuan, dan agen
+npm test             # aturan toko, stok, persetujuan, agen, toko bersama, dan pembayaran
 npm run typecheck
 ```
 
 ### Menjalankan versi lengkap
 
-> Perintah ini berlaku setelah bagian *server* masuk ke repositori.
-
 ```bash
-# isi kedua berkas .env sebelum lanjut
+# isi ketiga berkas .env sebelum lanjut
 cp .env.example .env
+cp supabase/.env.example supabase/.env
 cp supabase/functions/.env.example supabase/functions/.env
 
 # siapkan server
 npx supabase login
 npx supabase link
-npx supabase db push --include-seed
+npx supabase db push
 npx supabase secrets set --env-file supabase/functions/.env
 npx supabase functions deploy
+npm run accounts    # membuat akun demo pemilik, staf, dan pembeli
 
 # jalankan di HP Android yang tersambung USB, atau di emulator
 npx expo run:android
 ```
 
 Perintah terakhir memerlukan Android Studio (Android SDK) dan JDK.
+
+Dua hal diatur di luar kode:
+
+- **Midtrans:** isi *Payment Notification URL* di dasbor Sandbox dengan `https://<proyek>.supabase.co/functions/v1/payment`.
+- **Supabase:** matikan *Allow public access* di pengaturan Realtime, dan pakai *JWT signing key* yang baru.
+
+Untuk mencoba semuanya tanpa proyek daring, pakai `npx supabase start` lalu `npx supabase functions serve` (memerlukan Docker).
 
 ## Contoh Penggunaan
 

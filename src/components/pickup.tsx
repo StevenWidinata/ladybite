@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { boxNames, rupiah } from '@/features/evening/evening';
-import { useEvening } from '@/features/evening/use-evening';
+import { useAccount, useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 
 import { Button, Field } from './controls';
@@ -16,6 +16,7 @@ const SAME_CODE_PAUSE = 4000;
 /** Orders to hand over, by scanning or by typing the code. */
 export function Pickup() {
   const evening = useEvening();
+  const { account } = useAccount();
   const [code, setCode] = useState('');
   const scanning = evening.s.camera === 'pickup';
   const last = useRef({ data: '', at: 0 });
@@ -24,15 +25,15 @@ export function Pickup() {
     last.current = { data: '', at: 0 };
     evening.openCamera('pickup');
   };
-  const onCode = (data: string) => {
+  const onCode = async (data: string) => {
     const now = Date.now();
     if (data === last.current.data && now - last.current.at < SAME_CODE_PAUSE) return;
     last.current = { data, at: now };
-    if (evening.scanned(data)) evening.closeCamera();
+    if (await evening.submitScan(data)) evening.closeCamera();
   };
-  const check = () => {
+  const check = async () => {
     if (!code.trim()) evening.say('Ketik kode dulu');
-    else if (evening.handOver(code)) setCode('');
+    else if (await evening.submitHandOver(code)) setCode('');
   };
   return (
     <Block title="Pesanan menunggu">
@@ -59,7 +60,7 @@ export function Pickup() {
       ) : !!evening.readyOrders.length && (
         <View style={{ gap: 4 }}>
           <Button label="Pindai kode QR" onPress={scan} />
-          <Button kind="quiet" label="Pakai kode contoh" onPress={() => evening.handOver()} />
+          {!account && <Button kind="quiet" label="Pakai kode contoh" onPress={() => evening.handOver()} />}
         </View>
       )}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 16 }}>

@@ -2,6 +2,7 @@
 import * as z from 'zod';
 
 import { AgentError, type AgentEvent, type CountAnswer, type CountRequest, type ShopSnapshot } from '../../../src/features/agent/protocol.ts';
+import { crossOrigin, readBody } from '../_shared/http.ts';
 import { runAgent } from './agent.ts';
 import { countPhoto } from './count.ts';
 import { withBackup, type Model } from './gemini.ts';
@@ -43,12 +44,12 @@ type Options = {
   /** Web pages that may call this. Phones send no origin. */
   origins: string[];
   perMinute?: number;
+  /** A limit that holds for every copy of this server together. */
+  allow?: (ip: string) => Promise<boolean>;
 };
 
-const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
-
 /** `ip` must come from the connection or a trusted proxy, never straight from a header. */
-export function createHandler({ models, origins, perMinute = 6 }: Options) {
+export function createHandler({ models, origins, perMinute = 6, allow }: Options) {
   const recent = new Map<string, number[]>();
   const tooMany = (ip: string) => {
     const now = Date.now();
@@ -60,14 +61,7 @@ export function createHandler({ models, origins, perMinute = 6 }: Options) {
   };
 
   return async (request: Request, ip: string): Promise<Response> => {
-    const origin = request.headers.get('origin');
-    const welcome = !origin || (origins.length ? origins.includes(origin) : local.test(origin));
-    const headers: Record<string, string> = { Vary: 'Origin', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
-    if (origin && welcome) {
-      headers['Access-Control-Allow-Origin'] = origin;
-      headers['Access-Control-Allow-Headers'] = 'content-type';
-      headers['Access-Control-Allow-Methods'] = 'POST';
-    }
+    const { welcome, headers } = crossOrigin(request, origins, 'content-type');
     const fail = (status: number) => new Response(null, { status, headers });
 
     if (!welcome) return fail(403);
@@ -76,7 +70,7 @@ export function createHandler({ models, origins, perMinute = 6 }: Options) {
     const job = new URL(request.url).pathname.split('/').at(-1);
     if (job !== 'plan' && job !== 'count') return fail(404);
     if (!models.length) return fail(503);
-    if (tooMany(ip)) return fail(429);
+    if (tooMany(ip) || (allow && !(await allow(ip)))) return fail(429);
     const gone = new AbortController();
     const signal = AbortSignal.any([gone.signal, request.signal, AbortSignal.timeout(RUN_TIMEOUT)]);
     const model = withBackup(models);
@@ -120,28 +114,5 @@ async function* plan(shop: ShopSnapshot, model: Model, signal: AbortSignal): Asy
     yield* runAgent({ shop, model, signal });
   } catch (error) {
     yield { type: 'error', code: codeOf(error) };
-  }
-}
-
-async function readBody<T>(request: Request, schema: z.ZodType<T>, most: number): Promise<T | null> {
-  if (Number(request.headers.get('content-length')) > most || !request.body) return null;
-  const decoder = new TextDecoder();
-  let text = '';
-  let size = 0;
-  const reader = request.body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > most) {
-      await reader.cancel();
-      return null;
-    }
-    text += decoder.decode(value, { stream: true });
-  }
-  try {
-    return schema.parse(JSON.parse(text + decoder.decode()));
-  } catch {
-    return null;
   }
 }

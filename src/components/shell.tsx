@@ -1,10 +1,10 @@
-import { usePathname, useRouter, type Href } from 'expo-router';
+import { Redirect, usePathname, useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SHOP } from '@/features/evening/evening';
-import { useEvening } from '@/features/evening/use-evening';
+import { useAccount, useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 import { useRoomy, useWide } from '@/theme/use-wide';
 
@@ -35,6 +35,8 @@ const faces = {
 
 export type Face = keyof typeof faces;
 export type Role = 'pemilik' | 'staf' | 'pembeli';
+/** The owner can also stand in for staff. */
+export const mayOpen = (mine: Role, role: Role) => mine === role || (mine === 'pemilik' && role === 'staf');
 type Tab = {
   href: Href & string;
   label: string;
@@ -81,7 +83,11 @@ export function Shell({ role, face, say, compact, actions, side, children }: Pro
   const wide = useWide();
   const roomy = useRoomy();
   const insets = useSafeAreaInsets();
+  const { account } = useAccount();
   const picture = faces[face];
+
+  // Only for convenience. The server refuses the other roles anyway.
+  if (account && role && !mayOpen(account.role, role)) return <Redirect href={`/${account.role}`} />;
 
   const clock = (
     <T size={15}>
@@ -111,6 +117,7 @@ export function Shell({ role, face, say, compact, actions, side, children }: Pro
           </View>
           <ScrollView contentContainerStyle={[s.desk, roomy && s.deskRoomy]}>
             <View role="main" style={[s.work, roomy && { flex: 1 }]}>
+              <ConnectionNotice />
               <OfferNotice role={role} />
               {children}
               {actions && <View style={s.actions}>{actions}</View>}
@@ -143,11 +150,25 @@ export function Shell({ role, face, say, compact, actions, side, children }: Pro
         />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.sheet}>
-        <View role="main" style={s.work}><OfferNotice role={role} />{children}</View>
+        <View role="main" style={s.work}><ConnectionNotice /><OfferNotice role={role} />{children}</View>
       </ScrollView>
       {actions && <View style={[s.actions, s.bar]}>{actions}</View>}
       <View style={{ paddingBottom: Math.max(insets.bottom, 8) }}><Nav role={role} /></View>
       <Toast />
+    </View>
+  );
+}
+
+function ConnectionNotice() {
+  const { offline } = useAccount();
+  return (
+    <View role="status" aria-live="polite" style={!offline && { display: 'none' }}>
+      {offline && (
+        <View style={{ backgroundColor: colors.soft, padding: 14, gap: 4 }}>
+          <T kind="strong">Sambungan terputus</T>
+          <T>Yang terlihat di sini mungkin sudah berubah. Kami coba sambungkan lagi.</T>
+        </View>
+      )}
     </View>
   );
 }
@@ -179,8 +200,9 @@ function Nav({ role }: { role?: Role }) {
   const wide = useWide();
   const tight = useWindowDimensions().width < 360;
   const evening = useEvening();
+  const { account } = useAccount();
   if (!role) return null;
-  const items: Tab[] = [...tabs[role].filter((t) => wide || !t.phoneUnder), { href: '/', label: wide ? 'Ganti peran' : 'Peran' }];
+  const items: Tab[] = [...tabs[role].filter((t) => wide || !t.phoneUnder), { href: '/', label: account ? 'Akun' : wide ? 'Ganti peran' : 'Peran' }];
   return (
     <View role="navigation" accessibilityLabel="Menu" style={[s.nav, !wide && s.navPhone]}>
       {items.map((tab) => {

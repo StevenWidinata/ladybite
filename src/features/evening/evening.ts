@@ -6,7 +6,7 @@
  * stock and owner approval are checked here in code, whatever the agent says.
  */
 
-import { AgentError, TOOL_TITLES, type AgentClient, type AgentErrorCode, type CountClient, type PhotoProblem, type ShopSnapshot, type ToolName } from '../agent/protocol.ts';
+import { AgentError, TOOL_TITLES, type AgentClient, type AgentEvent, type AgentErrorCode, type CountClient, type PhotoProblem, type ShopSnapshot, type ToolName } from '../agent/protocol.ts';
 import { guessBread, type BreadIcon } from './breads.ts';
 import { isoDate, MAX_NIGHTS, suggestMade, type Night } from './history.ts';
 import {
@@ -43,6 +43,10 @@ export type Proposal = Plan & {
   why?: string;
 };
 export type Offer = {
+  /** The number of the approved plan. */
+  no?: number;
+  /** Boxes that others took, when their orders are not shown to this phone. */
+  taken?: number[];
   type: OfferType;
   discount: number;
   perPack: number;
@@ -67,6 +71,12 @@ export type Order = {
   boxes?: number[];
   /** How many boxes the pack had when the buyer chose. */
   boxCount?: number;
+  /** When it was placed, in milliseconds. */
+  at?: number;
+  /** The account that ordered. Only the server knows it. */
+  buyer?: string;
+  /** Where to pay. Only for orders in the shared shop. */
+  payUrl?: string;
 };
 /** A numbered surprise box. Its bread is chosen when the order is placed. */
 export type Box = { no: number; status: 'free' | 'taken' | 'picked' };
@@ -75,6 +85,8 @@ export type Photo = { uri: string; width: number; height: number };
 export type CameraUse = 'shelf' | 'pickup';
 export type AgentStep = { tool: string; name: string; input: string; result: string; rejected: boolean };
 export type AgentRun = {
+  id: number;
+  startedAt: number;
   steps: AgentStep[];
   status: 'jalan' | 'siap' | 'buntu' | 'gagal' | 'selesai';
   /** Whether the AI or the fixed backup rules made the plan. */
@@ -88,7 +100,7 @@ export type AgentRun = {
 export type LogEntry = { time: string; who: string; text: string };
 export type Advice = { id: string; from: number; to: number };
 
-type State = {
+export type State = {
   clock: 0 | 1 | 2;
   member: boolean;
   photoFails: boolean;
@@ -228,7 +240,7 @@ export class Evening {
   /** Shows the phone alert. Set by the app, so tests stay silent. */
   onOffer?: (alert: { title: string; body: string }) => void;
   /** The buyer has looked at the current offer. */
-  private offerSeen = true;
+  protected offerSeen = true;
   /** This evening's entry in `history`, once the shop is closed. */
   private tonight: Night | null = null;
   /** Bumped on every change, so React knows when to draw again. */
@@ -239,6 +251,9 @@ export class Evening {
   private nextOrder = 1;
   private nextProposal = 1;
   private nextProduct = 1;
+  private nextRun = 1;
+  /** Made-up buyers join in when the demo clock moves. */
+  protected simulates = true;
   private toastTimer?: ReturnType<typeof setTimeout>;
   private agentStop?: AbortController;
   private speed: number;
@@ -258,7 +273,7 @@ export class Evening {
     };
   };
 
-  private changed() {
+  protected changed() {
     this.updateTonight();
     this.version++;
     this.listeners.forEach((f) => f());
@@ -376,13 +391,12 @@ export class Evening {
 
   /** Lets the AI count the photo. Its numbers only fill in the form for staff. */
   async usePhoto(photo: Photo) {
-    const s = this.s;
-    if (this.closed || s.count === 'loading' || s.count === 'done') return;
+    if (this.closed || this.s.count === 'loading' || this.s.count === 'done') return;
     const generation = this.stopWork();
     const stop = new AbortController();
     this.agentStop = stop;
     this.clearCount();
-    Object.assign(s, { camera: null, photo, count: 'loading' });
+    Object.assign(this.s, { camera: null, photo, count: 'loading' });
     this.note('Staf', 'Memotret etalase');
     this.changed();
 
@@ -397,9 +411,9 @@ export class Evening {
           const p = this.activeProducts.find((x) => x.id === found.id);
           if (!p) continue;
           p.count = clamp(Math.round(found.count) || 0, 0, 99);
-          if (!found.sure) s.unsure.push(p.id);
+          if (!found.sure) this.s.unsure.push(p.id);
         }
-        s.others = answer.others;
+        this.s.others = answer.others;
       } else error = answer.type === 'unreadable' ? answer.problem : answer.code;
     } catch (e) {
       if (generation !== this.generation) return;
@@ -407,9 +421,9 @@ export class Evening {
     } finally {
       clearTimeout(timer);
     }
-    s.countError = error;
-    s.count = error ? 'failed' : 'review';
-    if (!error) s.countedBy = 'ai';
+    this.s.countError = error;
+    this.s.count = error ? 'failed' : 'review';
+    if (!error) this.s.countedBy = 'ai';
     this.note('Agen', error ? 'Foto gagal dihitung' : `Menghitung ${this.totalCount} roti dari foto`);
     this.changed();
   }
@@ -543,7 +557,7 @@ export class Evening {
   }
 
   /** What the agent may know. Buyers and their orders stay out of it. */
-  private get snapshot(): ShopSnapshot {
+  protected get snapshot(): ShopSnapshot {
     const { offer, rules, rejections } = this.s;
     return {
       time: this.now,
@@ -558,14 +572,14 @@ export class Evening {
   }
 
   /** Ends running work, so a late answer cannot change anything. */
-  private stopWork() {
+  protected stopWork() {
     this.agentStop?.abort();
     this.agentStop = undefined;
     return ++this.generation;
   }
 
-  private startRun(by: AgentRun['by']) {
-    const run: AgentRun = { steps: [], status: 'jalan', by, waiting: false };
+  protected startRun(by: AgentRun['by']) {
+    const run: AgentRun = { id: this.nextRun++, startedAt: Date.now(), steps: [], status: 'jalan', by, waiting: false };
     this.s.proposal = null;
     this.s.run = run;
     return run;
@@ -574,26 +588,15 @@ export class Evening {
   /** Asks the AI for a plan and shows every tool it uses while it works. */
   async think() {
     const generation = this.stopWork();
-    const run = this.startRun('ai');
+    const run = this.beginThinking();
     const stop = new AbortController();
     this.agentStop = stop;
-    this.note('Agen', this.s.offer ? 'Menyusun rencana baru' : 'Menyusun rencana');
-    this.changed();
 
     const timer = setTimeout(() => stop.abort(), AGENT_TIMEOUT);
     try {
       for await (const event of this.agent(this.snapshot, stop.signal)) {
         if (generation !== this.generation) return;
-        run.waiting = event.type === 'wait';
-        if (event.type === 'step') {
-          run.steps.push({
-            tool: event.tool, name: TOOL_TITLES[event.tool as ToolName] ?? event.tool,
-            input: event.input, result: event.result, rejected: !event.ok,
-          });
-        } else if (event.type === 'plan') return this.receive(run, event.choice, event.why);
-        else if (event.type === 'none') return this.giveUp(run, event.why);
-        else if (event.type === 'error') throw new AgentError(event.code);
-        this.changed();
+        if (this.agentEvent(run.id, event)) return;
       }
       throw new AgentError('invalid');
     } catch (error) {
@@ -602,6 +605,33 @@ export class Evening {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  protected beginThinking() {
+    const run = this.startRun('ai');
+    this.note('Agen', this.s.offer ? 'Menyusun rencana baru' : 'Menyusun rencana');
+    this.changed();
+    return run;
+  }
+
+  /** Takes in one thing the agent did. True when that run is over, also when a newer one replaced it. */
+  agentEvent(runId: number, event: AgentEvent) {
+    const { run } = this.s;
+    if (run?.id !== runId || run.status !== 'jalan') return true;
+    run.waiting = event.type === 'wait';
+    if (event.type === 'plan') this.receive(run, event.choice, event.why);
+    else if (event.type === 'none') this.giveUp(run, event.why);
+    else if (event.type === 'error') this.fail(run, event.code);
+    else {
+      if (event.type === 'step') {
+        run.steps.push({
+          tool: event.tool, name: TOOL_TITLES[event.tool as ToolName] ?? event.tool,
+          input: event.input, result: event.result, rejected: !event.ok,
+        });
+      }
+      this.changed();
+    }
+    return event.type !== 'step' && event.type !== 'wait';
   }
 
   /** Makes a plan from fixed rules when the AI cannot be reached. */
@@ -660,7 +690,7 @@ export class Evening {
       }
     } else {
       s.offer = {
-        type: p.type, discount: p.discount, perPack: p.perPack, price: p.price, normalPrice: p.normalPrice,
+        no: p.id, type: p.type, discount: p.discount, perPack: p.perPack, price: p.price, normalPrice: p.normalPrice,
         units: p.units, moved: 0, status: 'live', items: p.items.map((i) => ({ ...i, left: i.qty })),
       };
       this.offerSeen = false;
@@ -820,9 +850,9 @@ export class Evening {
   get boxes(): Box[] {
     const offer = this.s.offer;
     if (!offer || offer.type !== 'pack') return [];
-    const taken = new Set(this.s.orders
+    const taken = new Set([...(offer.taken ?? []), ...this.s.orders
       .filter((o) => o.offer === offer && o.status !== 'batal' && o.status !== 'kembali')
-      .flatMap((o) => o.boxes ?? []));
+      .flatMap((o) => o.boxes ?? [])]);
     const free = Math.floor(this.offerLeft / offer.perPack);
     const last = Math.max(0, ...taken);
     const list: Box[] = [];
@@ -865,6 +895,7 @@ export class Evening {
     const id = this.nextOrder++;
     const order: Order = {
       id, code: `LB-${4170 + id * 37}`, items, units: sum(items, (i) => i.qty), total, status: 'bayar', type: offer.type, offer,
+      at: Date.now(),
       ...(boxes && { boxes, boxCount }),
     };
     s.orders.unshift(order);
@@ -889,14 +920,37 @@ export class Evening {
     // Not tied to the agent: a payment finishes even when a new plan starts.
     setTimeout(() => {
       if (order.status !== 'proses' || !this.s.orders.includes(order)) return;
-      order.status = 'dibayar';
-      this.s.revenue += order.total;
-      this.note('Pembeli', `Membayar ${order.units} roti, kode ${order.code}`);
+      this.markPaid(order.id);
       this.say(order.boxes
         ? 'Pembayaran uji berhasil. Yeay! Kotakmu resmi punya pemilik baru.'
         : `Pembayaran uji berhasil. Terima kasih! Kamu baru saja bikin ${order.units} roti bahagia.`);
     }, 900 * this.speed);
   }
+
+  /** Safe to call twice, because payment providers repeat themselves. */
+  markPaid(id: number): 'paid' | 'late' | 'known' | 'gone' {
+    const order = this.order(id);
+    if (!order) return 'gone';
+    if (order.status === 'batal') {
+      // The bread is back in the offer, so the money goes back too.
+      order.status = 'kembali';
+      this.note('Toko', `Pembayaran ${order.code} datang terlambat, dananya dikembalikan`);
+      this.changed();
+      return 'late';
+    }
+    if (order.status !== 'bayar' && order.status !== 'proses') return 'known';
+    order.status = 'dibayar';
+    this.s.revenue += order.total;
+    this.note('Pembeli', `Membayar ${order.units} roti, kode ${order.code}`);
+    this.changed();
+    return 'paid';
+  }
+
+  // The shared shop answers these from the server. Here the answer is there at once.
+
+  async submitOrder(): Promise<Order | null> { return this.placeOrder(); }
+  async submitHandOver(code?: string): Promise<boolean> { return this.handOver(code); }
+  async submitScan(data: string): Promise<boolean> { return this.scanned(data); }
 
   cancelOrder(id: number, quiet = false) {
     const order = this.order(id);
@@ -965,7 +1019,9 @@ export class Evening {
     const s = this.s;
     s.clock = 1;
     this.note('Toko', `Jam menunjukkan ${this.now}`);
-    if (s.offer?.status === 'live') {
+    if (s.offer?.status === 'live' && !this.simulates) {
+      if (this.offerLeft) void this.think();
+    } else if (s.offer?.status === 'live') {
       // Other customers bring sales to about 60% of the offer.
       const target = Math.round((s.offer.units * 0.6) / s.offer.perPack) * s.offer.perPack;
       this.sellFromOffer(s.offer, clamp(target - s.offerSold, 0, this.offerLeft));
@@ -1059,32 +1115,37 @@ export class Evening {
       recorded: !!this.tonight,
       alerts: this.alerts,
       offerSeen: this.offerSeen,
-      next: [this.nextOrder, this.nextProposal, this.nextProduct],
+      next: [this.nextOrder, this.nextProposal, this.nextProduct, this.nextRun],
     });
   }
 
   /** False when there is nothing usable, and then nothing changes. */
-  load(text: string) {
+  load(text: string, resume = true) {
+    if (!this.read(text)) return false;
+    this.stopWork();
+    // The agent was cut off halfway, so it starts again.
+    if (resume && this.s.run?.status === 'jalan' && !this.closed) void this.think();
+    else this.changed();
+    return true;
+  }
+
+  protected read(text: string) {
     try {
       const data = JSON.parse(text);
       if (data?.v !== SAVE_VERSION || !looksLikeState(data.s) || !Array.isArray(data.history)) return false;
       const offers: Offer[] = data.offers;
       const orders: Order[] = data.s.orders.map((o: Order) => ({ ...o, offer: offers[Number(o.offer)] }));
       if (orders.some((o) => !o.offer) || !data.next.every(Number.isInteger)) return false;
-      this.stopWork();
       this.s = { ...data.s, orders, offer: data.s.offer === null ? null : offers[0] };
       this.history = data.history;
       this.tonight = data.recorded ? this.history.at(-1) ?? null : null;
       this.alerts = data.alerts === true;
       this.offerSeen = data.offerSeen !== false;
-      [this.nextOrder, this.nextProposal, this.nextProduct] = data.next;
+      [this.nextOrder, this.nextProposal, this.nextProduct, this.nextRun = 1] = data.next;
+      return true;
     } catch {
       return false;
     }
-    // The agent was cut off halfway, so it starts again.
-    if (this.s.run?.status === 'jalan' && !this.closed) void this.think();
-    else this.changed();
-    return true;
   }
 
   /** Forgets everything, also the history. */

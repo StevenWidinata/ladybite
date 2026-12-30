@@ -11,6 +11,8 @@ import { T } from '@/components/text';
 import { ORDER_STATUS, rupiah, SHOP, type Order, type OrderStatus } from '@/features/evening/evening';
 import { clues, letter } from '@/features/evening/surprise';
 import { useEvening } from '@/features/evening/use-evening';
+import { OnlineEvening } from '@/features/shop/online';
+import { openPayment } from '@/features/shop/open-payment';
 import { colors } from '@/theme/tokens';
 
 const says: Record<OrderStatus, string> = {
@@ -38,7 +40,7 @@ export default function OrderDetail() {
         compact
         actions={<Button label="Lihat roti murah" onPress={() => router.replace('/pembeli')} style={{ flexGrow: 1, maxWidth: 400 }} />}
       >
-        <T>Demo ini tidak menyimpan pesanan setelah halaman dimuat ulang.</T>
+        <T>Mungkin pesanannya dari malam sebelumnya, atau dibuat di perangkat lain.</T>
       </Shell>
     );
   }
@@ -61,7 +63,9 @@ export default function OrderDetail() {
         {order.status === 'bayar' && (
           <>
             <View style={s.pair}>
-              <Button label="Bayar mode uji" onPress={() => evening.pay(order.id)} style={{ flexGrow: 1 }} />
+              <Button label="Bayar mode uji" onPress={() => (evening instanceof OnlineEvening
+                  ? void openPayment(() => evening.paymentPage(order.id))
+                  : evening.pay(order.id))} style={{ flexGrow: 1 }} />
               <Button
                 kind="quiet"
                 label="Batalkan"
@@ -71,7 +75,11 @@ export default function OrderDetail() {
                 }}
               />
             </View>
-            <T kind="small" size={15} style={s.center}>Pembayaran simulasi, tidak ada uang yang terpotong.</T>
+            <T kind="small" size={15} style={s.center}>
+              {evening instanceof OnlineEvening
+                ? 'Midtrans mode uji, tidak ada uang yang terpotong. Bayar dalam 15 menit, ya.'
+                : 'Pembayaran simulasi, tidak ada uang yang terpotong.'}
+            </T>
           </>
         )}
         {order.status === 'dibayar' && (

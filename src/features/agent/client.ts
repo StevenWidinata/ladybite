@@ -2,10 +2,11 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { fetch } from 'expo/fetch';
 
 import { readEvents } from './events.ts';
-import { AgentError, type AgentClient, type CountAnswer, type CountClient, type CountRequest } from './protocol.ts';
+import { AgentError, type AgentClient, type CountAnswer, type CountClient, type CountRequest, type PhotoToCount } from './protocol.ts';
 
 /** Only the address is public. The AI key stays on the server. */
-const base = (process.env.EXPO_PUBLIC_AGENT_URL || (__DEV__ ? 'http://localhost:8787/agent' : '')).replace(/\/+$/, '');
+const supabase = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const base = (process.env.EXPO_PUBLIC_AGENT_URL || (supabase ? `${supabase}/functions/v1/agent` : __DEV__ ? 'http://localhost:8787/agent' : '')).replace(/\/+$/, '');
 /** Big enough to tell breads apart, small enough for a slow connection. */
 const PHOTO_SIDE = 1280;
 
@@ -34,7 +35,8 @@ export const agentClient: AgentClient = async function* (shop, signal) {
   yield* readEvents(response.body);
 };
 
-export const countClient: CountClient = async (photo, breads, signal) => {
+/** A small copy of the photo as base64. */
+export async function shrink(photo: PhotoToCount) {
   // Saving it again also drops the location that phones store in photos.
   const image = ImageManipulator.manipulate(photo.uri);
   if (Math.max(photo.width, photo.height) > PHOTO_SIDE) {
@@ -42,7 +44,11 @@ export const countClient: CountClient = async (photo, breads, signal) => {
   }
   const small = await (await image.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.75, base64: true });
   if (!small.base64) throw new AgentError('invalid');
-  const request: CountRequest = { photo: small.base64.replace(/^data:[^,]*,/, ''), breads };
+  return small.base64.replace(/^data:[^,]*,/, '');
+}
+
+export const countClient: CountClient = async (photo, breads, signal) => {
+  const request: CountRequest = { photo: await shrink(photo), breads };
   const response = await post('count', request, signal);
   return await response.json() as CountAnswer;
 };
