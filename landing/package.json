@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build --base=/unduh/ --outDir ../dist/unduh --emptyOutDir",
     "preview": "vite preview"
   },
   "dependencies": {

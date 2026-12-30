@@ -3,15 +3,16 @@
 > **Every bite finds a home.**
 > Agen AI yang membantu toko roti dan kafe kecil mengurangi sisa makanan harian tanpa merusak citra *brand*.
 
-**Status:** siap dicoba. Alur lengkap berjalan di [ladybite.vercel.app](https://ladybite.vercel.app) dalam mode demo, tanpa akun. AI menghitung roti dari foto etalase, staf mengoreksinya, lalu agen menyusun rencana lewat *tool calling* di *server* dan menunggu ACC pemilik. Pesanan diambil dengan kode QR. Akun dan toko bersama untuk banyak HP memakai proyek Supabase daring. Pembayaran di mode demo adalah simulasi, sedangkan di toko bersama memakai Midtrans mode uji. Tidak ada uang sungguhan yang berpindah.
+**Status:** siap dicoba. Alur lengkap berjalan di [ladybite-app.vercel.app](https://ladybite-app.vercel.app) dalam mode demo, tanpa akun. AI menghitung roti dari foto etalase, staf mengoreksinya, lalu agen menyusun rencana lewat *tool calling* di *server* dan menunggu ACC pemilik. Pesanan diambil dengan kode QR. Akun dan toko bersama untuk banyak HP memakai proyek Supabase daring. Pembayaran di mode demo adalah simulasi, sedangkan di toko bersama memakai Midtrans mode uji. Tidak ada uang sungguhan yang berpindah.
 
 | | |
 |---|---|
 | **Kompetisi** | Tech League 2026, cabang *Software Development*, GDGoC IPB |
 | **Tema** | *Agentic Era: Human-AI Collaboration in the Digital Economy* |
 | **Tim** | TupaiGabisaLompat, BINUS University. Anggota ada di bagian [Tim](#tim) |
-| **Aplikasi web** | [ladybite.vercel.app](https://ladybite.vercel.app), tanpa login |
-| **Aplikasi Android** | [Unduh APK dari halaman rilis](https://github.com/StevenWidinata/ladybite/releases) |
+| **Halaman unduh** | [ladybite.vercel.app](https://ladybite.vercel.app) |
+| **Aplikasi web** | [ladybite-app.vercel.app](https://ladybite-app.vercel.app), tanpa login |
+| **Aplikasi Android** | [Unduh APK](https://github.com/StevenWidinata/ladybite/releases/latest/download/ladybite.apk), atau lihat [halaman rilis](https://github.com/StevenWidinata/ladybite/releases) |
 | **Video demo** | Menyusul sebelum batas pengumpulan |
 
 ## Tentang Ladybite
@@ -100,13 +101,13 @@ Ladybite adalah aplikasi HP untuk Android dan iPhone dari satu basis kode, dan b
 
 | Platform | Cara memakai |
 |---|---|
-| **Browser** | Buka [ladybite.vercel.app](https://ladybite.vercel.app) |
+| **Browser** | Buka [ladybite-app.vercel.app](https://ladybite-app.vercel.app) |
 | **Android** | Unduh dan pasang berkas APK, lihat langkah di bawah |
 | **iPhone** | Jalankan dari kode sumber saat pengembangan. Distribusi ke perangkat lain memerlukan akun Apple Developer |
 
 ### Memasang di Android
 
-1. Buka [halaman rilis](https://github.com/StevenWidinata/ladybite/releases) di HP, lalu unduh `ladybite.apk` dari rilis terbaru.
+1. Buka [ladybite.vercel.app](https://ladybite.vercel.app) di HP, lalu tekan **Unduh untuk Android**. Berkas yang sama ada di [halaman rilis](https://github.com/StevenWidinata/ladybite/releases).
 2. Buka berkasnya. Jika diminta, izinkan browser memasang aplikasi dari sumber ini.
 3. Tekan **Pasang**, lalu buka Ladybite dan pilih peran.
 
@@ -227,6 +228,7 @@ Untuk mencoba semuanya tanpa proyek daring, pakai `npx supabase start` lalu `npx
 ### Menerbitkan
 
 - **Web dan agen mode demo:** setiap *push* ke `main` dipasang ke Vercel. `AI_API_KEY` disimpan di pengaturan proyek Vercel. Pengaturannya ada di `vercel.json`.
+- **Halaman unduh:** kodenya di `landing/` (Vite, three.js) dan ikut terpasang bersama aplikasi. `ladybite.vercel.app` membuka halaman ini, sedangkan `ladybite-app.vercel.app` membuka aplikasinya. Untuk mengubahnya, jalankan `npm install` lalu `npm run dev` di folder `landing/`.
 - **APK:** *push* tag seperti `v1.0.0`, lalu GitHub Actions menguji kode, membuat APK, dan menaruhnya di halaman rilis. Naikkan `version` dan `versionCode` di `app.json` lebih dulu. Nilai `EXPO_PUBLIC_*` untuk APK diisi di *Actions variables* repositori.
 
 ## Contoh Penggunaan
@@ -242,13 +244,13 @@ Angka berikut fiktif.
 
 ## Akun Demo
 
-Mode demo tidak memerlukan akun. Buka [ladybite.vercel.app](https://ladybite.vercel.app) atau aplikasi Android, lalu pilih peran di layar pertama.
+Mode demo tidak memerlukan akun. Buka [ladybite-app.vercel.app](https://ladybite-app.vercel.app) atau aplikasi Android, lalu pilih peran di layar pertama.
 
 | Peran | Tautan langsung |
 |---|---|
-| Staf | [ladybite.vercel.app/staf](https://ladybite.vercel.app/staf) |
-| Pemilik toko | [ladybite.vercel.app/pemilik](https://ladybite.vercel.app/pemilik) |
-| Pembeli | [ladybite.vercel.app/pembeli](https://ladybite.vercel.app/pembeli) |
+| Staf | [ladybite-app.vercel.app/staf](https://ladybite-app.vercel.app/staf) |
+| Pemilik toko | [ladybite-app.vercel.app/pemilik](https://ladybite-app.vercel.app/pemilik) |
+| Pembeli | [ladybite-app.vercel.app/pembeli](https://ladybite-app.vercel.app/pembeli) |
 
 Malam demo tersimpan di browser masing-masing, jadi mulai dari Staf supaya ada roti yang bisa ditawarkan.
 
@@ -269,4 +271,5 @@ Seluruh data toko, pembeli, dan transaksi pada demo adalah data sintetis.
 
 - Dibuat untuk Tech League 2026 yang diselenggarakan oleh GDGoC IPB.
 - Menggunakan *library* sumber terbuka yang tercantum pada bagian Tech Stack, sesuai lisensi masing-masing.
+- Halaman unduh memakai three.js dan Lenis (MIT), serta huruf Agbalumo dan Gantari (SIL Open Font License 1.1).
 - **Deklarasi AI:** Claude dari Anthropic membantu riset ide, penyusunan dokumentasi, desain tampilan dan maskot, serta penulisan dan *debugging* kode. Rincian penggunaannya dicantumkan pada Proposal Teknis dan Surat Pernyataan Orisinalitas.

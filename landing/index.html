@@ -4,10 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#fff1d2" />
-    <!-- Preview only. Remove when this page moves to ladybite.vercel.app. -->
-    <meta name="robots" content="noindex" />
     <title>Ladybite: jual roti sisa sebelum toko tutup</title>
     <meta name="description" content="Aplikasi untuk toko roti kecil. Pak Kum, agen AI-nya, mengusulkan cara menjual roti yang tersisa sebelum tutup. Pemilik toko yang memutuskan." />
+    <link rel="canonical" href="https://ladybite.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:url" content="https://ladybite.vercel.app/" />
+    <meta property="og:title" content="Ladybite: jual roti sisa sebelum toko tutup" />
+    <meta property="og:description" content="Aplikasi untuk toko roti kecil. Pak Kum, agen AI-nya, mengusulkan cara menjual roti yang tersisa sebelum tutup. Pemilik toko yang memutuskan." />
+    <meta property="og:image" content="https://ladybite.vercel.app/unduh/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Pak Kum, kumbang berkumis yang membawa baguette, berdiri di depan toko roti Ladybite" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/icon.png" type="image/png" />
     <link rel="preload" href="/fonts/agbalumo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/gantari-400.woff2" as="font" type="font/woff2" crossorigin />
@@ -20,7 +29,7 @@
     <header>
       <a class="nama" translate="no" href="#awal"><img src="/icon.png" alt="" width="36" height="36" />Ladybite</a>
       <p class="waktu"><b id="jam">19.00</b><span id="sisa">120 menit lagi tutup</span></p>
-      <a class="tombol utama" href="#unduh">Unduh</a>
+      <a class="tombol utama" href="#pasang">Unduh</a>
     </header>
 
     <main id="isi">
@@ -64,18 +73,86 @@
         </div>
       </section>
 
-      <section id="unduh" class="malam" data-shot data-time="21.00">
+      <section id="tutup" class="malam" data-shot data-time="21.00">
         <div>
           <h2>Mulai dari roti malam ini</h2>
           <p>Pasang di HP Android, atau coba dulu di browser tanpa akun.</p>
           <div class="aksi">
             <a class="tombol utama" href="https://github.com/StevenWidinata/ladybite/releases/latest/download/ladybite.apk">Unduh untuk Android</a>
-            <a class="tombol" href="https://ladybite-app.vercel.app">Coba di web</a>
+            <a class="tombol" href="#pasang">Cara memasang</a>
           </div>
           <p class="catatan">Gratis, berkas APK 60&nbsp;MB</p>
         </div>
       </section>
+
+      <div class="kertas">
+        <section id="aplikasi">
+          <h2>Satu aplikasi, tiga peran</h2>
+          <p>Ini layar dari aplikasinya. Nama toko, pesanan, dan angkanya data contoh.</p>
+          <ul class="peran">
+          <li>
+            <img src="/layar/staf.webp" alt="Layar staf: AI melihat 24 roti, dengan tombol tambah dan kurang untuk tiap jenis roti" width="640" height="1385" loading="lazy" decoding="async" />
+            <h3>Staf</h3>
+            <p>Memotret etalase, lalu mencocokkan hitungan AI.</p>
+            <a href="https://ladybite-app.vercel.app/staf">Coba sebagai staf</a>
+          </li>
+          <li>
+            <img src="/layar/pemilik.webp" alt="Layar pemilik: usulan lima paket kejutan isi tiga roti, dengan tombol ACC, Ubah, dan Tolak" width="640" height="1385" loading="lazy" decoding="async" />
+            <h3>Pemilik</h3>
+            <p>Membaca usulan Pak Kum, lalu memilih ACC, Ubah, atau Tolak.</p>
+            <a href="https://ladybite-app.vercel.app/pemilik">Coba sebagai pemilik</a>
+          </li>
+          <li>
+            <img src="/layar/pembeli.webp" alt="Layar pembeli: lima kotak kejutan bernomor, kotak nomor dua sedang dipilih" width="640" height="1385" loading="lazy" decoding="async" />
+            <h3>Pembeli</h3>
+            <p>Memilih kotak kejutan, lalu mengambilnya di toko.</p>
+            <a href="https://ladybite-app.vercel.app/pembeli">Coba sebagai pembeli</a>
+          </li>
+          </ul>
+          <p class="catatan">Mulai dari staf. Pemilik dan pembeli baru punya isi setelah rotinya dihitung.</p>
+        </section>
+
+        <section id="pasang">
+          <div>
+            <h2>Pasang di HP Android</h2>
+            <ol>
+              <li><b>Unduh berkasnya</b> Buka halaman ini di HP, lalu tekan tombol di bawah. Ukurannya 60&nbsp;MB.</li>
+              <li><b>Izinkan pemasangan</b> HP akan bertanya karena Ladybite belum ada di Play Store. Izinkan browser yang kamu pakai untuk memasang aplikasi.</li>
+              <li><b>Buka dan pilih peran</b> Mode demo langsung jalan tanpa akun. Pembayarannya simulasi.</li>
+            </ol>
+            <div class="aksi">
+              <a class="tombol utama" href="https://github.com/StevenWidinata/ladybite/releases/latest/download/ladybite.apk">Unduh untuk Android</a>
+              <a class="tombol" href="https://ladybite-app.vercel.app">Coba di web</a>
+            </div>
+            <p class="catatan">Pakai iPhone? Buka versi webnya, isinya sama.</p>
+          </div>
+          <div class="kode">
+            <figure>
+              <img src="/qr/unduh.svg" alt="Kode QR menuju ladybite.vercel.app" width="220" height="220" loading="lazy" />
+              <figcaption><b>Halaman unduh</b> <a href="https://ladybite.vercel.app" translate="no">ladybite.vercel.app</a></figcaption>
+            </figure>
+            <figure>
+              <img src="/qr/web.svg" alt="Kode QR menuju ladybite-app.vercel.app" width="220" height="220" loading="lazy" />
+              <figcaption><b>Aplikasi web</b> <a href="https://ladybite-app.vercel.app" translate="no">ladybite-app.vercel.app</a></figcaption>
+            </figure>
+          </div>
+        </section>
+      </div>
+
+      <!-- The night street shows through here once more. -->
+      <div class="jendela"></div>
     </main>
+
+    <footer>
+      <div>
+        <p><b>TupaiGabisaLompat</b>, BINUS University. Dibuat untuk Tech League 2026 yang diselenggarakan GDGoC IPB.</p>
+        <p>Steven Widinata, Jonathan Jeheskiel, Elxinvy Caitlyn Gunawan, Moses Joshua Lesmana</p>
+      </div>
+      <div>
+        <p><a href="https://github.com/StevenWidinata/ladybite">Kode sumber di GitHub</a></p>
+        <p>Huruf: Agbalumo dan Gantari (SIL OFL). 3D: three.js (MIT). Gulir halus: Lenis (MIT). Claude dari Anthropic membantu desain dan kode.</p>
+      </div>
+    </footer>
 
     <div id="main-roti" hidden>
       <button class="tombol" type="button">Jatuhkan roti</button>

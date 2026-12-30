@@ -86,6 +86,19 @@ async function open() {
     },
   });
   root.classList.add('siap');
+  // Under the paper nobody sees the shop, so it stops drawing. The bread button also steps aside for the text.
+  const paper = document.querySelector<HTMLElement>('.kertas')!;
+  const foot = document.querySelector<HTMLElement>('footer')!;
+  const cover = () => {
+    const r = paper.getBoundingClientRect();
+    shop.pause(r.top <= 0 && r.bottom >= innerHeight);
+    const rise = Math.max(0, innerHeight - foot.getBoundingClientRect().top);
+    shop.lift(rise);
+    game.classList.toggle('minggir', (r.top < innerHeight - 40 && r.bottom > innerHeight * 0.55) || rise > 20);
+  };
+  cover();
+  addEventListener('scroll', cover, { passive: true });
+  addEventListener('resize', cover);
   // The graphics card can drop the picture, for example when a phone runs out of memory.
   canvas.addEventListener('webglcontextlost', () => {
     root.classList.add('tanpa-3d');

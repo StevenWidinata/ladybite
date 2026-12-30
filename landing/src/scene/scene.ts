@@ -58,9 +58,16 @@ export function startScene({ canvas, still, progress, minutes, onSaved }: Option
   /* ---------- Where the reader points ---------- */
   const mouse = new THREE.Vector2();
   let pointing = false;
+  /** How far the footer has pushed the street up, in pixels. */
+  let lifted = 0;
+  const lift = (px: number) => {
+    if (px === lifted) return;
+    lifted = px;
+    canvas.style.transform = px ? `translateY(${-px}px)` : '';
+  };
   addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
-    mouse.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+    mouse.set((e.clientX / innerWidth) * 2 - 1, 1 - ((e.clientY + lifted) / innerHeight) * 2);
     pointing = true;
   }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => (pointing = false));
@@ -120,8 +127,8 @@ export function startScene({ canvas, still, progress, minutes, onSaved }: Option
 
   addEventListener('click', (e) => {
     const on = e.target as Element;
-    if (still || on.closest('a, button, input, label, summary') || getSelection()?.toString()) return;
-    drop(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2));
+    if (still || on.closest('a, button, header, footer, .kertas') || getSelection()?.toString()) return;
+    drop(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - ((e.clientY + lifted) / innerHeight) * 2));
   });
 
   /* ---------- Camera ---------- */
@@ -219,9 +226,16 @@ export function startScene({ canvas, still, progress, minutes, onSaved }: Option
       slow = 0;
     }
   };
-  const run = () => renderer.setAnimationLoop(document.hidden ? null : frame);
+  let paused = false;
+  const run = () => renderer.setAnimationLoop(document.hidden || paused ? null : frame);
   document.addEventListener('visibilitychange', run);
   run();
 
-  return { drop: () => drop(), info: () => ({ ...renderer.info.render, ratio, x: kum.at.x, speed: kum.speed, camera: camera.position.x }) };
+  const pause = (on: boolean) => {
+    if (on === paused) return;
+    paused = on;
+    run();
+  };
+
+  return { drop: () => drop(), pause, lift, info: () => ({ ...renderer.info.render, ratio, x: kum.at.x, speed: kum.speed, camera: camera.position.x }) };
 }

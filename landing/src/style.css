@@ -56,30 +56,30 @@ header .tombol { min-height: 48px; padding: 0 18px; font-size: 16px; }
 }
 
 main { position: relative; z-index: 1; pointer-events: none; }
-main a, main p, main h1, main h2 { pointer-events: auto; }
-section { min-height: 100vh; min-height: 100svh; padding: calc(var(--bar) + 24px) var(--edge) 32vh; display: flex; flex-direction: column; justify-content: center; }
-section + section { margin-top: 70vh; }
-section > div { width: min(100%, 30rem); }
-section.kanan > div { margin-left: auto; width: min(100%, 27rem); }
+[data-shot] a, [data-shot] p, [data-shot] h1, [data-shot] h2 { pointer-events: auto; }
+[data-shot] { min-height: 100vh; min-height: 100svh; padding: calc(var(--bar) + 24px) var(--edge) 32vh; display: flex; flex-direction: column; justify-content: center; }
+[data-shot] + [data-shot] { margin-top: 70vh; }
+[data-shot] > div { width: min(100%, 30rem); }
+[data-shot].kanan > div { margin-left: auto; width: min(100%, 27rem); }
 #awal > div { width: min(100%, 38rem); }
-section p { margin-top: 20px; max-width: 34ch; font-size: clamp(19px, 1.4vw, 24px); }
+[data-shot] p { margin-top: 20px; max-width: 34ch; font-size: clamp(19px, 1.4vw, 24px); }
 .malam { color: var(--cream); }
 .malam .catatan { color: var(--cream-2); }
 .aksi { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-section .catatan { font-size: 15px; margin-top: 16px; max-width: none; }
+[data-shot] .catatan { font-size: 15px; margin-top: 16px; max-width: none; }
 
 #main-roti { position: fixed; z-index: 3; left: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 14px; padding: 6px 18px 6px 6px; background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; font-size: 16px; font-variant-numeric: tabular-nums; }
-#main-roti[hidden] { display: none; }
+#main-roti[hidden], #main-roti.minggir { display: none; }
 #main-roti .tombol { min-height: 48px; border-width: 0; border-radius: 10px; background: var(--ink); color: var(--cream); font-size: 16px; padding: 0 16px; }
 @media (hover: hover) { #main-roti .tombol:hover { background: #40342b; } }
 
 /* Phones: the text sits above the shop. */
 @media (max-aspect-ratio: 85/100) {
-  section, section.kanan { justify-content: flex-start; padding-top: calc(var(--bar) + 28px); padding-bottom: 50vh; }
-  section > div, section.kanan > div { width: 100%; margin: 0; }
-  section p { margin-top: 14px; font-size: 18px; }
+  [data-shot], [data-shot].kanan { justify-content: flex-start; padding-top: calc(var(--bar) + 28px); padding-bottom: 50vh; }
+  [data-shot] > div, [data-shot].kanan > div { width: 100%; margin: 0; }
+  [data-shot] p { margin-top: 14px; font-size: 18px; }
   .aksi { margin-top: 16px; gap: 10px; }
-  section .catatan { font-size: 14px; margin-top: 10px; }
+  [data-shot] .catatan { font-size: 14px; margin-top: 10px; }
   .aksi .tombol { padding: 0 15px; font-size: 16px; min-height: 50px; }
 }
 @media (max-width: 640px) {
@@ -97,8 +97,8 @@ section .catatan { font-size: 15px; margin-top: 16px; max-width: none; }
   :root { --edge: 16px; }
   h1 { font-size: 35px; }
   h2 { font-size: 30px; }
-  section p { font-size: 16px; }
-  section .catatan { font-size: 14px; margin-top: 10px; }
+  [data-shot] p { font-size: 16px; }
+  [data-shot] .catatan { font-size: 14px; margin-top: 10px; }
   .aksi { margin-top: 14px; gap: 8px; }
   .aksi .tombol { padding: 0 9px; font-size: 15px; min-height: 48px; }
   .waktu span, .nama img, #main-roti output:not(.ada) { display: none; }
@@ -110,32 +110,82 @@ section .catatan { font-size: 15px; margin-top: 16px; max-width: none; }
   header .tombol { min-height: 44px; }
   h1 { font-size: 34px; }
   h2 { font-size: 28px; }
-  section, section.kanan { padding-top: calc(var(--bar) + 12px); padding-bottom: 12px; }
-  section > div, section.kanan > div, #awal > div { width: 41%; }
-  section p { font-size: 16px; line-height: 1.4; margin-top: 10px; }
+  [data-shot], [data-shot].kanan { padding-top: calc(var(--bar) + 12px); padding-bottom: 12px; }
+  [data-shot] > div, [data-shot].kanan > div, #awal > div { width: 41%; }
+  [data-shot] p { font-size: 16px; line-height: 1.4; margin-top: 10px; }
   .aksi { margin-top: 14px; gap: 8px; }
   .aksi .tombol { min-height: 46px; padding: 0 12px; font-size: 15px; }
-  section .catatan { font-size: 14px; margin-top: 8px; }
+  [data-shot] .catatan { font-size: 14px; margin-top: 8px; }
   #main-roti { left: auto; right: var(--edge); bottom: 10px; padding: 3px 14px 3px 3px; }
 }
 
+/* ---------- After the story: paper that slides over the shop ---------- */
+.kertas { position: relative; margin-top: 45vh; padding: clamp(72px, 9vw, 128px) var(--edge); background: #fffaf0; border-block: 3px solid var(--ink); pointer-events: auto; }
+.kertas > section { max-width: 1160px; margin-inline: auto; }
+.kertas p { max-width: 56ch; }
+.kertas h2 + p { margin-top: 16px; font-size: 19px; }
+.kertas .catatan { margin-top: 28px; font-size: 16px; color: var(--ink-2); }
+.kertas a:not(.tombol), footer a { display: inline-block; padding-block: 12px; color: inherit; font-weight: 600; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+@media (hover: hover) { .kertas a:not(.tombol):hover, footer a:hover { text-decoration-thickness: 4px; } }
+
+.peran { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); justify-content: space-between; gap: 32px; }
+.peran img { display: block; width: 100%; height: auto; border: 3px solid var(--ink); border-radius: 24px; background: #f4f5ef; }
+.peran h3 { margin: 20px 0 0; font: 400 28px/1.1 Agbalumo, Gantari, sans-serif; }
+.peran p { margin-top: 6px; }
+
+#pasang { margin-top: clamp(88px, 11vw, 160px); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px clamp(48px, 8vw, 120px); align-items: start; scroll-margin-top: 48px; }
+#pasang ol { margin: 28px 0 0; padding: 0; list-style: none; counter-reset: langkah; display: grid; gap: 24px; max-width: 34rem; }
+#pasang li { counter-increment: langkah; position: relative; padding-left: 56px; }
+#pasang li::before { content: counter(langkah); position: absolute; left: 0; top: -2px; font: 400 40px/1 Agbalumo, Gantari, sans-serif; }
+#pasang li b, .kode b { display: block; font-size: 20px; }
+.kode { display: grid; grid-template-columns: repeat(2, 200px); gap: 32px; }
+.kode figure { margin: 0; }
+.kode img { display: block; width: 100%; height: auto; border: 3px solid var(--ink); border-radius: 12px; }
+.kode figcaption { margin-top: 14px; font-size: 16px; overflow-wrap: anywhere; }
+.kertas .kode a { padding-block: 6px 12px; }
+
+.jendela { height: 100vh; }
+footer { position: relative; z-index: 1; padding: 48px var(--edge) max(48px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(40px, 8vw, 120px); background: var(--ink); color: var(--cream); font-size: 16px; }
+footer p { max-width: 52ch; }
+footer p + p { margin-top: 8px; color: var(--cream-2); }
+footer a { padding-block: 0 8px; }
+footer :focus-visible { outline-color: var(--cream); }
+
+@media (max-width: 1060px) {
+  #pasang { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  /* One screen at a time, with the next one peeking in. */
+  .peran { grid-template-columns: repeat(3, min(72vw, 280px)); justify-content: start; gap: 20px; margin-inline: calc(var(--edge) * -1); padding: 4px var(--edge) 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge); }
+  .peran li { scroll-snap-align: start; }
+  .kode { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; max-width: 440px; }
+  .kode b { font-size: 18px; }
+  .kode figcaption { font-size: 15px; }
+  footer { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* No WebGL: every section brings its own room colour. */
-.tanpa-3d #toko { display: none; }
-.tanpa-3d section + section { margin-top: 0; }
-.tanpa-3d section { background: #ffd98a; }
-.tanpa-3d section.kanan > div { margin-left: 0; }
+.tanpa-3d #toko, .tanpa-3d .jendela { display: none; }
+.tanpa-3d .kertas { margin-top: 0; }
+.tanpa-3d [data-shot] + [data-shot] { margin-top: 0; }
+.tanpa-3d [data-shot] { background: #ffd98a; }
+.tanpa-3d [data-shot].kanan > div { margin-left: 0; }
 .tanpa-3d .malam { background: var(--night); }
-.tanpa-3d #unduh { background: #bfe0cb; color: var(--ink); }
-.tanpa-3d #masalah, .tanpa-3d #acc, .tanpa-3d #unduh { background-image: url(/art/pak-kum.webp); background-repeat: no-repeat; background-position: right var(--edge) bottom 5vh; background-size: auto min(42vh, 70%); }
+.tanpa-3d #tutup { background: #bfe0cb; color: var(--ink); }
+.tanpa-3d #masalah, .tanpa-3d #acc, .tanpa-3d #tutup { background-image: url(/art/pak-kum.webp); background-repeat: no-repeat; background-position: right var(--edge) bottom 5vh; background-size: auto min(42vh, 70%); }
 
 @media (pointer: fine) { html { overscroll-behavior-y: none; } }
 @media (prefers-reduced-motion: reduce) { #toko, .tombol { transition: none; } }
 /* Short phones: the shop needs the room. The size is repeated at the end of the page. */
 @media (max-aspect-ratio: 85/100) and (max-height: 760px) {
-  section, section.kanan { padding-top: calc(var(--bar) + 18px); }
+  [data-shot], [data-shot].kanan { padding-top: calc(var(--bar) + 18px); }
   h1 { font-size: 35px; }
   h2 { font-size: 30px; }
-  section p { font-size: 17px; margin-top: 10px; }
+  [data-shot] p { font-size: 17px; margin-top: 10px; }
   .aksi { margin-top: 14px; }
   #awal .catatan { display: none; }
+}
+@media (max-width: 370px) and (max-height: 760px) {
+  [data-shot] p { font-size: 16px; }
+  .aksi .tombol { padding: 0 6px; }
 }

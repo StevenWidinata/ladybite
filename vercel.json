@@ -1,10 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci",
-  "buildCommand": "EXPO_PUBLIC_AGENT_URL=/api/agent npx expo export --platform web",
+  "installCommand": "npm ci && npm ci --prefix landing",
+  "buildCommand": "EXPO_PUBLIC_AGENT_URL=/api/agent npx expo export --platform web && mv dist/index.html dist/app.html && npm run build --prefix landing",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/((?!api/|_expo/|assets/|fonts/).*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/", "has": [{ "type": "host", "value": "ladybite(-[a-z0-9]{9}-stacker4)?\\.vercel\\.app" }], "destination": "/unduh/index.html" },
+    { "source": "/((?!api/|_expo/|assets/|fonts/|unduh/).*)", "destination": "/app.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -21,6 +24,14 @@
     },
     {
       "source": "/fonts/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
+    },
+    {
+      "source": "/unduh/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/unduh/(fonts|art|layar|qr)/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
     }
   ]

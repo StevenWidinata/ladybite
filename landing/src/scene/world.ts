@@ -22,7 +22,7 @@ const font = (size: number, family = 'Gantari', weight = 700) => `${weight} ${si
 function figure(file: string, h: number) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry((h * 600) / 648, h), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.35 }));
   mesh.visible = false;
-  new THREE.TextureLoader().load(`/art/${file}.webp`, (map) => {
+  new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}art/${file}.webp`, (map) => {
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
     mesh.material.map = map;
