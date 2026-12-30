@@ -8,9 +8,12 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ladybite.app"
     },
     "android": {
+      "package": "com.ladybite.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#F4C534",
         "foregroundImage": "./assets/adaptive-icon.png"
