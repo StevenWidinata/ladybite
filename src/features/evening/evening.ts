@@ -35,7 +35,8 @@ export type Product = {
   expected: number;
   active: boolean;
 };
-export type OfferItem = Item & { left: number };
+/** `price` is the normal price when the owner approved. Evenings saved before it existed have none. */
+export type OfferItem = Item & { left: number; price?: number };
 export type Proposal = Plan & {
   id: number;
   followUp: boolean;
@@ -330,7 +331,7 @@ export class Evening {
     const offer = this.s.offer;
     if (!offer) return 0;
     return sum(Object.entries(this.s.cart), ([id, qty]) =>
-      qty * (id === 'pack' ? offer.price : this.discounted(this.product(id), offer.discount)));
+      qty * (id === 'pack' ? offer.price : this.offerPrice(offer, id)));
   }
   get phase(): Phase {
     const { count, run, proposal, offer, donation } = this.s;
@@ -352,6 +353,10 @@ export class Evening {
   order(id: number) { return this.s.orders.find((o) => o.id === id); }
 
   discounted(p: Product, discount: number) { return discountedPrice(p.price, discount); }
+
+  /** An offer sells at the prices the owner approved, even if a normal price changes later. */
+  normalPriceIn(offer: Offer, id: string) { return offer.items.find((i) => i.id === id)?.price ?? this.product(id).price; }
+  offerPrice(offer: Offer, id: string) { return discountedPrice(this.normalPriceIn(offer, id), offer.discount); }
 
   private surplus(p: Product) { return p.active && p.fit ? Math.max(0, p.count - p.expected) : 0; }
 
@@ -700,7 +705,7 @@ export class Evening {
     } else {
       s.offer = {
         no: p.id, type: p.type, discount: p.discount, perPack: p.perPack, price: p.price, normalPrice: p.normalPrice,
-        units: p.units, moved: 0, status: 'live', items: p.items.map((i) => ({ ...i, left: i.qty })),
+        units: p.units, moved: 0, status: 'live', items: p.items.map((i) => ({ ...i, left: i.qty, price: this.product(i.id).price })),
       };
       this.offerSeen = false;
       const alert = this.offerAlert;
@@ -1010,7 +1015,7 @@ export class Evening {
     this.s.simulatedSold += units;
     this.s.revenue += nearest500(offer.perPack > 1
       ? (units / offer.perPack) * offer.price
-      : sum(items, (i) => i.qty * this.discounted(this.product(i.id), offer.discount)));
+      : sum(items, (i) => i.qty * this.offerPrice(offer, i.id)));
     if (units) this.note('Pembeli', `${units} roti terjual lewat penawaran`);
   }
 

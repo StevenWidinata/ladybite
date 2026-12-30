@@ -168,6 +168,20 @@ describe('evening', { concurrency: true }, () => {
     assert.equal(e.wasted, 15);
   });
 
+  test('an approved offer keeps its prices when a normal price changes later', async () => {
+    const e = await counted();
+    assert.ok(e.editProposal('closed', 35, 15));
+    e.approve();
+    e.join();
+    e.changeCart('donat', 1);
+    assert.equal(e.cartTotal, 6000);
+    e.changePrice('donat', -6000);
+    assert.equal(e.product('donat').price, 3000);
+    assert.equal(e.cartTotal, 6000, 'still the price the owner approved, above the floor');
+    const order = e.placeOrder();
+    assert.equal(order?.total, 6000);
+  });
+
   test('a closed offer is hidden from buyers who are not registered', async () => {
     const e = await counted();
     assert.ok(e.editProposal('closed', 30, 15));
