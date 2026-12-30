@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { BreadPicker } from '@/components/bread-picker';
 import { Button, Field, Stepper } from '@/components/controls';
 import { BreadRow } from '@/components/evening-parts';
 import { Block, Row } from '@/components/layout';
 import { Shell } from '@/components/shell';
-import { rupiah } from '@/features/evening/evening';
+import { T } from '@/components/text';
+import type { BreadIcon } from '@/features/evening/breads';
+import { DESCRIPTION_MAX, rupiah } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
 import { useWide } from '@/theme/use-wide';
 
@@ -18,7 +21,7 @@ export default function Products() {
         {evening.s.products.map((p) => (
           <View key={p.id} style={s.product}>
             <View style={!p.active && { opacity: 0.45 }}>
-              <BreadRow product={p} large />
+              <BreadRow product={p} note={p.description} large />
             </View>
             <View style={s.toggle}>
               <Button
@@ -48,17 +51,35 @@ function AddProduct() {
   const evening = useEvening();
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
+  const [description, setDescription] = useState('');
+  const [picked, setPicked] = useState<BreadIcon | null>(null);
+  /** Changes after each new bread, so the picker starts again with an empty search. */
+  const [round, setRound] = useState(0);
   const add = () => {
-    if (!evening.addProduct(name, price)) return;
+    if (!evening.addProduct(name, price, description, picked ?? undefined)) return;
     setName('');
     setPrice('');
+    setDescription('');
+    setPicked(null);
+    setRound(round + 1);
   };
   return (
     <Block title="Roti baru">
       <View style={{ gap: 12 }}>
         <Field label="Nama roti" value={name} onChangeText={setName} maxLength={24} placeholder="Roti keju…" onSubmitEditing={add} />
         <Field label="Harga (Rp)" value={price} onChangeText={setPrice} inputMode="numeric" maxLength={7} placeholder="15000…" onSubmitEditing={add} />
-        <Button kind="ink" label="Tambah roti" onPress={add} />
+        <View style={{ gap: 2 }}>
+          <Field
+            label="Deskripsi (opsional)"
+            value={description}
+            onChangeText={setDescription}
+            maxLength={DESCRIPTION_MAX}
+            placeholder="Lembut, isi krim vanila…"
+          />
+          <T kind="small">Bantu pembeli kalau namanya unik, seperti Roti awan. {description.length}/{DESCRIPTION_MAX}</T>
+        </View>
+        <BreadPicker key={round} name={name} description={description} price={price} picked={picked} onPick={setPicked} />
+        <Button kind="ink" label={name.trim() ? `Tambah ${name.trim()}` : 'Tambah roti'} onPress={add} />
       </View>
     </Block>
   );

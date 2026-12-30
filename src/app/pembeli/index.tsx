@@ -101,6 +101,7 @@ function Breads({ offer }: { offer: Offer }) {
             <Ink name={p.icon} width={wide ? 96 : 62} />
             <View style={{ flex: 1 }}>
               <T kind="strong">{p.name}</T>
+              {p.description && <T kind="small">{p.description}</T>}
               <T kind="small">{rupiah(evening.discounted(p, offer.discount))} <Old value={p.price} /></T>
               <T kind="small">Sisa {item.left}</T>
             </View>

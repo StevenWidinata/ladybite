@@ -1,8 +1,11 @@
 /** Ink drawings, traced from design/mascot style. `currentColor` takes the colour passed to <Ink>. */
+import { breadArt } from './bread-art';
+
 export type InkPath = { d: string; fill?: string; transform?: string };
 export type InkArt = { width: number; height: number; paths: InkPath[] };
 
 export const inkArt = {
+  ...breadArt,
   sobek: {
     width: 236,
     height: 134,
