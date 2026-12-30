@@ -21,6 +21,11 @@ export default function Products() {
     <Shell role="pemilik" title="Roti yang dijual" side={<AddProduct />}>
       {!wide && <Button kind="pale" label="Lihat aturan toko" onPress={() => router.replace('/pemilik/aturan')} />}
       <Block title="Harga dan produksi">
+        {evening.s.offer?.status === 'live' && (
+          <T kind="small" style={{ marginBottom: 8 }}>
+            Penawaran malam ini tetap memakai harga saat ACC. Harga baru berlaku untuk usulan berikutnya.
+          </T>
+        )}
 <List>
         {evening.s.products.map((p) => (
           <View key={p.id}>
