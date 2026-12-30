@@ -32,8 +32,8 @@ export const notification = z.object({
 export type Notification = z.infer<typeof notification>;
 
 /** Only Midtrans and this server know the key, so nobody else can make this signature. */
-export async function isGenuine(n: Notification, serverKey: string) {
-  const text = new TextEncoder().encode(n.order_id + n.status_code + n.gross_amount + serverKey);
+export async function isGenuine(n: Notification, signatureKey: string) {
+  const text = new TextEncoder().encode(n.order_id + n.status_code + n.gross_amount + signatureKey);
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-512', text));
   const given = n.signature_key.toLowerCase();
   let different = 0;

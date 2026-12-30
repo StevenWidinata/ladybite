@@ -19,7 +19,7 @@ const KEY = 'server-key';
 const reorder = (v: unknown): unknown => Array.isArray(v) ? v.map(reorder)
   : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, reorder(x)])) : v;
 
-function setup({ agent = (shop: Parameters<typeof testAgent>[0], signal: AbortSignal) => testAgent(shop, signal) as AsyncIterable<AgentEvent>, allowed = true } = {}) {
+function setup({ agent = (shop: Parameters<typeof testAgent>[0], signal: AbortSignal) => testAgent(shop, signal) as AsyncIterable<AgentEvent>, allowed = true, signatureKey = undefined as string | undefined } = {}) {
   let row = { version: 0, state: null as unknown };
   const payments = new Map<string, Payment & { status: string }>();
   const jobs: Promise<unknown>[] = [];
@@ -48,7 +48,7 @@ function setup({ agent = (shop: Parameters<typeof testAgent>[0], signal: AbortSi
   };
   const act = (who: Who, name: string, input: unknown = {}) => send(who, { do: 'act', name, input });
   const settled = async () => { while (jobs.length) await jobs.shift(); };
-  const webhook = createPaymentHandler({ serverKey: KEY, settle: shop.settle });
+  const webhook = createPaymentHandler({ serverKey: KEY, signatureKey, settle: shop.settle });
   const notify = (id: string, amount: number | string, status = 'settlement', key = KEY) => {
     const gross = `${amount}.00`;
     const sign = createHash('sha512').update(`${id}200${gross}${key}`).digest('hex');
@@ -200,6 +200,17 @@ describe('shared shop', { concurrency: true }, () => {
     assert.equal((await t.send(ayu, { do: 'view' })).body.view.s.orders[0].status, 'kembali');
     assert.equal((await t.send(boss, { do: 'view' })).body.view.s.revenue, 0);
     assert.equal(p.status, 'late');
+  });
+
+  test('a payment is checked with the signature key once Midtrans has its own', async () => {
+    const t = setup({ signatureKey: 'signature-key' });
+    const offer = await t.live();
+    const id = (await t.order(ayu, offer, [1])).body.order!;
+    await t.send(ayu, { do: 'pay', order: id });
+    const [p] = t.payments.values();
+    assert.equal((await t.notify(p.id, p.amount, 'settlement', KEY)).status, 403, 'the server key no longer signs');
+    assert.equal((await t.notify(p.id, p.amount, 'settlement', 'signature-key')).status, 200);
+    assert.equal((await t.send(ayu, { do: 'view' })).body.view.s.orders[0].status, 'dibayar');
   });
 
   test('only one unpaid order each, and it is let go after 15 minutes', async () => {
