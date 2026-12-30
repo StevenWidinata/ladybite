@@ -63,9 +63,10 @@ export function PriceList({ large }: { large?: boolean }) {
   );
 }
 
-export function Reasons({ plan }: { plan: Plan }) {
+export function Reasons({ plan }: { plan: Plan & { why?: string } }) {
   return (
     <Block title="Kenapa begini">
+      {plan.why && <T style={{ marginBottom: 8 }}>{plan.why}</T>}
       {useEvening().reasonsFor(plan).map((reason) => (
         <View key={reason} style={s.reason}>
           <T aria-hidden>–</T>
@@ -76,28 +77,28 @@ export function Reasons({ plan }: { plan: Plan }) {
   );
 }
 
-/** Every tool the agent called, including the attempts the shop rules stopped. */
+/** Every tool the agent really called, with its input, including attempts the shop rules stopped. */
 export function AgentSteps() {
   const { run } = useEvening().s;
   return (
     <Block title="Langkah agen">
       {!run && <T color={colors.muted}>Agen mulai bekerja setelah staf memastikan hitungan.</T>}
-      {run?.steps.slice(0, run.done + 1).map((step, i) => {
-        const working = i >= run.done;
-        const stopped = step.rejected && !working;
-        return (
-          <View key={i} style={{ paddingVertical: 6 }}>
-            <View style={{ alignSelf: 'flex-start' }}>
-              <T kind="bold">{step.name}</T>
-              {stopped && <Ink name="strike" color={colors.red} width={0} height={11} style={s.strike} />}
-            </View>
-            <T color={working ? colors.muted : stopped ? colors.redDark : undefined}>
-              {working ? 'Sedang dikerjakan…' : step.result}
-            </T>
-            <T kind="small" size={13}>{step.tool}</T>
+      {run?.by === 'aturan' && <T color={colors.muted}>Rencana ini dibuat dari aturan tetap, bukan oleh AI.</T>}
+      {run?.steps.map((step, i) => (
+        <View key={i} style={{ paddingVertical: 6 }}>
+          <View style={{ alignSelf: 'flex-start' }}>
+            <T kind="bold">{step.name}</T>
+            {step.rejected && <Ink name="strike" color={colors.red} width={0} height={11} style={s.strike} />}
           </View>
-        );
-      })}
+          <T color={step.rejected ? colors.redDark : undefined}>{step.result}</T>
+          <T kind="small" size={13}>{step.tool}({step.input})</T>
+        </View>
+      ))}
+      {run?.status === 'jalan' && (
+        <T color={colors.muted} aria-live="polite" style={{ paddingVertical: 6 }}>
+          {run.waiting ? 'AI sedang ramai. Dicoba lagi sebentar…' : run.steps.length ? 'Memikirkan langkah berikutnya…' : 'Menghubungi AI…'}
+        </T>
+      )}
     </Block>
   );
 }

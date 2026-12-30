@@ -3,7 +3,7 @@
 > **Every bite finds a home.**
 > Agen AI yang membantu toko roti dan kafe kecil mengurangi sisa makanan harian tanpa merusak citra *brand*.
 
-**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. Kamera untuk memotret etalase dan memindai kode QR sudah berfungsi, tetapi foto asli belum dibaca AI, jadi jumlahnya diisi staf. Agen AI, login, dan pembayaran masih simulasi, sedangkan bagian *server* belum dibuat.
+**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. Kamera untuk memotret etalase dan memindai kode QR sudah berfungsi, tetapi foto asli belum dibaca AI, jadi jumlahnya diisi staf. Agen AI menyusun rencana lewat *tool calling* di *server* kecil yang untuk sementara dijalankan di komputer sendiri. Login dan pembayaran masih simulasi, dan basis data belum dipasang.
 
 | | |
 |---|---|
@@ -52,7 +52,25 @@ flowchart TD
 | Memilih dan menyesuaikan rencana | Menentukan aturan *brand* dan batas diskon |
 | Menjalankan tindakan yang sudah disetujui | Memberi ACC, mengubah, atau menolak |
 
-Aturan *brand*, batas diskon, stok, dan persetujuan diperiksa oleh kode di *server*, bukan hanya lewat instruksi kepada AI.
+Aturan *brand*, batas diskon, dan stok diperiksa oleh kode di *server* saat agen mengajukan rencana, lalu diperiksa lagi di aplikasi sebelum dan saat pemilik menekan ACC. Instruksi kepada AI saja tidak pernah dianggap cukup.
+
+### Cara kerja agen
+
+Model memilih sendiri alat yang dipakai dan urutannya. Setiap pemanggilan alat tampil di layar pemilik pada bagian **Langkah agen**.
+
+| Alat | Kegunaan |
+|---|---|
+| `get_time_to_close` | Sisa waktu sampai toko tutup |
+| `get_leftovers` | Roti yang berisiko sisa atau belum terjual |
+| `get_brand_rules` | Batas diskon, harga terendah, dan jenis rencana yang diizinkan |
+| `get_sales_history` | Perkiraan roti yang biasanya masih laku |
+| `get_offer_status` | Hasil penawaran yang sedang berjalan |
+| `get_owner_feedback` | Usulan yang ditolak pemilik dan alasannya |
+| `list_donation_partners` | Penerima donasi |
+| `propose_plan` | Mengajukan rencana. Jika melanggar aturan, alasannya dikembalikan supaya agen memperbaikinya |
+| `report_no_plan` | Melaporkan bahwa aturan tidak mengizinkan rencana apa pun |
+
+Tidak ada alat untuk mengubah harga, stok, atau penawaran, jadi agen tidak bisa menjalankan apa pun tanpa ACC. Jika AI tidak bisa dihubungi, pemilik dapat mencoba lagi atau memakai rencana cadangan dari aturan tetap, yang ditandai bukan buatan AI.
 
 ## Dukungan Platform
 
@@ -71,7 +89,7 @@ Ladybite adalah aplikasi HP untuk Android dan iPhone dari satu basis kode. Pemil
 | *Server* | Supabase Edge Functions |
 | Basis data, login, dan foto | Supabase (PostgreSQL, Auth, Storage) |
 | Validasi data | Zod |
-| Agen AI | [ISI: model AI, dipilih setelah uji akurasi dan biaya] |
+| Agen AI | Gemini 3.8 Flash lewat Interactions API |
 | Pembayaran | Midtrans Sandbox (mode uji, tanpa uang sungguhan) |
 | Pembuatan APK | EAS Build |
 
@@ -93,6 +111,7 @@ Versi pasti setiap *library* mengikuti `package.json`.
 
 | Variabel | Kegunaan |
 |---|---|
+| `EXPO_PUBLIC_AGENT_URL` | Alamat *server* agen. Boleh kosong saat mencoba di browser pada komputer yang sama |
 | `EXPO_PUBLIC_SUPABASE_URL` | Alamat proyek Supabase |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Kunci publik Supabase |
 
@@ -100,15 +119,16 @@ Versi pasti setiap *library* mengikuti `package.json`.
 
 | Variabel | Kegunaan |
 |---|---|
-| `AI_API_KEY` | API key penyedia model AI |
-| `AI_MODEL` | Nama model yang dipakai agen |
+| `AI_API_KEY` | API key Gemini dari [Google AI Studio](https://aistudio.google.com/apikey) |
+| `AI_MODEL` | Nama model yang dipakai agen, bawaannya `gemini-3.8-flash` |
+| `ALLOWED_ORIGINS` | Alamat web yang boleh memakai agen. Kosong berarti hanya `localhost` |
 | `MIDTRANS_SERVER_KEY` | *Server key* dari Midtrans Sandbox |
 
 ## Getting Started
 
 ### Mencoba tampilan aplikasi
 
-Belum memerlukan berkas `.env`, Supabase, atau API key.
+Belum memerlukan Supabase. Tanpa API key semua layar tetap bisa dicoba, tetapi agen AI tidak tersambung dan rencananya memakai rencana cadangan.
 
 ```bash
 git clone https://github.com/StevenWidinata/ladybite.git
@@ -119,12 +139,21 @@ npm run web     # buka di browser, tampilan menyesuaikan lebar layar
 npm start       # pindai kode QR dengan Expo Go di HP
 ```
 
+Untuk menyalakan agen AI, isi `AI_API_KEY`, lalu jalankan *server*-nya di terminal kedua:
+
+```bash
+cp supabase/functions/.env.example supabase/functions/.env
+npm run agent
+```
+
+Saat mencoba di HP, jalankan `HOST=0.0.0.0 npm run agent` dan isi `EXPO_PUBLIC_AGENT_URL` dengan `http://<alamat IP komputer>:8787/agent`.
+
 Pilih peran di layar pertama. **Mode demo** di layar yang sama dipakai untuk memajukan jam, mencoba foto contoh yang gagal dibaca, atau mengulang dari 19.00.
 
 Kamera di browser hanya terbuka lewat `localhost` atau `https`. Pesanan masih tersimpan di satu perangkat, jadi kode QR yang dipindai harus berasal dari pesanan yang dibuat di perangkat yang sama.
 
 ```bash
-npm test             # aturan toko, stok, dan persetujuan
+npm test             # aturan toko, stok, persetujuan, dan agen
 npm run typecheck
 ```
 

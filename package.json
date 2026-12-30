@@ -8,8 +8,9 @@
     "web": "expo start --web",
     "android": "expo start --android",
     "ios": "expo start --ios",
+    "agent": "node --env-file-if-exists=supabase/functions/.env supabase/dev-server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/features/evening/evening.test.ts src/features/evening/breads.test.ts src/features/evening/surprise.test.ts"
+    "test": "node --test src/features/evening/evening.test.ts src/features/evening/breads.test.ts src/features/evening/surprise.test.ts src/features/agent/agent.test.ts"
   },
   "dependencies": {
     "@expo-google-fonts/gantari": "^0.4.2",
@@ -32,6 +33,7 @@
     "react-native-screens": "~4.31.0",
     "react-native-svg": "15.16.0",
     "react-native-web": "^0.21.4",
+    "zod": "4.6.7",
     "zxing-wasm": "3.1.9"
   },
   "devDependencies": {

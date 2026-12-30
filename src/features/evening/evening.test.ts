@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { Evening, rupiah } from './evening.ts';
+import { testAgent } from './test-agent.ts';
 
 const settle = () => new Promise((done) => setTimeout(done, 400));
 
 async function counted() {
-  const e = new Evening(0);
+  const e = new Evening(0, testAgent);
   e.takePhoto();
   await settle();
   e.changeCount('croissant', -1);
@@ -18,7 +19,7 @@ async function counted() {
 // Each test owns its evening, so they can wait at the same time.
 describe('evening', { concurrency: true }, () => {
   test('README story: 24 counted, 23 confirmed, 9 sold, 6 donated, nothing wasted', async () => {
-    const e = new Evening(0);
+    const e = new Evening(0, testAgent);
     e.takePhoto();
     await settle();
     assert.equal(e.totalCount, 24);
@@ -28,7 +29,7 @@ describe('evening', { concurrency: true }, () => {
     assert.equal(e.atRisk, 15);
     assert.equal(e.s.proposal?.type, 'pack');
     assert.equal(e.s.proposal?.discount, 35);
-    assert.ok(e.s.run?.steps.some((s) => s.rejected));
+    assert.ok(e.s.run?.steps.length);
     assert.equal(e.s.offer, null, 'nothing goes live before approval');
     e.approve();
     assert.ok(e.offerIsLive);
@@ -112,7 +113,7 @@ describe('evening', { concurrency: true }, () => {
   });
 
   test('the agent stops when every offer type is switched off', async () => {
-    const e = new Evening(0);
+    const e = new Evening(0, testAgent);
     (['pack', 'closed', 'donate'] as const).forEach((t) => e.toggleOfferType(t));
     e.takePhoto();
     await settle();
@@ -123,7 +124,7 @@ describe('evening', { concurrency: true }, () => {
   });
 
   test('a failed photo falls back to counting by hand, and unfit bread is never offered', async () => {
-    const e = new Evening(0);
+    const e = new Evening(0, testAgent);
     e.setPhotoFails(true);
     e.takePhoto();
     await settle();
@@ -166,13 +167,13 @@ describe('evening', { concurrency: true }, () => {
     const order = e.placeOrder();
     assert.ok(order);
     e.pay(order.id);
-    e.think();
+    void e.think();
     await settle();
     assert.equal(order.status, 'dibayar');
   });
 
   test('new products need a name and a sensible price', () => {
-    const e = new Evening(0);
+    const e = new Evening(0, testAgent);
     assert.equal(e.addProduct(' ', '15000'), false);
     assert.equal(e.addProduct('Roti keju', '10'), false);
     assert.equal(e.addProduct('Roti keju', '15.000'), true);
@@ -181,7 +182,7 @@ describe('evening', { concurrency: true }, () => {
   });
 
   test('a real photo is never counted by the simulated AI', () => {
-    const e = new Evening(0);
+    const e = new Evening(0, testAgent);
     e.openCamera('shelf');
     e.usePhoto({ uri: 'data:,', width: 4, height: 3 });
     assert.equal(e.s.count, 'review');

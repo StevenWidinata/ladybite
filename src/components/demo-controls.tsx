@@ -13,7 +13,7 @@ export function DemoControls() {
   const { clock, photoFails, member } = evening.s;
   return (
     <Block title="Mode demo">
-      <T color={colors.muted}>Data contoh. Agen dan pembayaran masih simulasi.</T>
+      <T color={colors.muted}>Data contoh. Hitungan foto contoh dan pembayaran masih simulasi.</T>
       <View style={{ gap: 6, marginVertical: 10 }}>
         <Button
           kind="pale"

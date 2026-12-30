@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import { breads, guessBread, searchBreads, similarBreads } from './breads.ts';
 import { DESCRIPTION_MAX, Evening } from './evening.ts';
+import { testAgent } from './test-agent.ts';
 
 describe('bread drawings', () => {
   test('every drawing appears once', () => {
@@ -52,20 +53,20 @@ describe('bread drawings', () => {
 
 describe('new breads', () => {
   test('get a drawing guessed from their name and description', () => {
-    const e = new Evening(0);
+    const e = new Evening(0, testAgent);
     e.addProduct('Roti awan', '18000', 'Gulungan lembut isi kayu manis');
     assert.equal(e.s.products.at(-1)?.icon, 'gulung');
     assert.equal(e.s.products.at(-1)?.description, 'Gulungan lembut isi kayu manis');
   });
 
   test('keep the drawing the owner picked', () => {
-    const e = new Evening(0);
+    const e = new Evening(0, testAgent);
     e.addProduct('Roti awan', '18000', 'Gulungan lembut', 'polos');
     assert.equal(e.s.products.at(-1)?.icon, 'polos');
   });
 
   test('keep a short, tidy description and no empty one', () => {
-    const e = new Evening(0);
+    const e = new Evening(0, testAgent);
     e.addProduct('Roti awan', '18000', `  lembut   ${'a'.repeat(80)}`);
     assert.equal(e.s.products.at(-1)?.description?.length, DESCRIPTION_MAX);
     assert.ok(e.s.products.at(-1)?.description?.startsWith('lembut a'));

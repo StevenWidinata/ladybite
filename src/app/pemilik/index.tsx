@@ -8,6 +8,7 @@ import { Nota } from '@/components/nota';
 import { Shell } from '@/components/shell';
 import { T } from '@/components/text';
 import { PARTNER, PARTNER_ADDRESS, PARTNER_NOTE, rupiah } from '@/features/evening/evening';
+import type { AgentErrorCode } from '@/features/agent/protocol';
 import { useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 import { useWide } from '@/theme/use-wide';
@@ -27,6 +28,8 @@ export default function OwnerTonight() {
       return <Proposal />;
     case 'stuck':
       return <Stuck />;
+    case 'failed':
+      return <Failed />;
     case 'running':
       return <Running />;
     case 'closed':
@@ -41,9 +44,9 @@ function Proposal() {
   const plan = evening.s.proposal;
   if (!plan) return null;
   const say =
-    plan.type === 'donate' ? `${plan.units} roti belum laku. Kita kasih orang saja?`
-    : plan.followUp ? `Masih ada ${plan.units} roti. Coba begini.`
-    : `Ada ${plan.units} roti yang bakal sisa. Saya usul begini.`;
+    plan.type === 'donate' ? `${evening.maxUnits} roti belum laku. Kita kasih orang saja?`
+    : plan.followUp ? `Masih ada ${evening.maxUnits} roti. Coba begini.`
+    : `Ada ${evening.maxUnits} roti yang bakal sisa. Saya usul begini.`;
   return (
     <Shell
       role="pemilik"
@@ -87,11 +90,46 @@ function Stuck() {
       actions={
         <>
           <Button label="Longgarkan aturan" onPress={() => router.replace('/pemilik/aturan')} style={{ flexGrow: 1, maxWidth: 320 }} />
-          <Button kind="quiet" label="Coba lagi" onPress={() => evening.think()} />
+          <Button kind="quiet" label="Coba lagi" onPress={() => void evening.think()} />
         </>
       }
     >
+      {evening.s.run?.why && <T>{evening.s.run.why}</T>}
       <AgentSteps />
+    </Shell>
+  );
+}
+
+const failures: Record<AgentErrorCode, string> = {
+  offline: 'Server agen tidak bisa dihubungi. Cek internetmu, lalu coba lagi.',
+  setup: 'Server agen belum siap: kunci atau model AI belum benar.',
+  quota: 'Jatah gratis AI sedang penuh. Tunggu sekitar satu menit, lalu coba lagi.',
+  busy: 'Layanan AI sedang sibuk. Coba lagi sebentar.',
+  timeout: 'AI terlalu lama menjawab, jadi dihentikan.',
+  invalid: 'Jawaban AI tidak bisa dipakai, jadi tidak ada yang dijalankan.',
+};
+
+/** The evening goes on without the AI, but never pretends that the AI helped. */
+function Failed() {
+  const evening = useEvening();
+  return (
+    <Shell
+      role="pemilik"
+      face="panik"
+      say="Aduh, AI-nya macet."
+      side={<Shelf />}
+      actions={
+        <>
+          <Button label="Coba lagi" onPress={() => void evening.think()} style={{ flexGrow: 1, maxWidth: 320 }} />
+          <Button kind="quiet" label="Rencana cadangan" onPress={() => evening.useBackupPlan()} />
+        </>
+      }
+    >
+      <View style={{ gap: 8 }} role="alert">
+        <T>{failures[evening.s.run?.error ?? 'invalid']}</T>
+        <T color={colors.muted}>Rencana cadangan dibuat dari aturan toko tanpa AI, dan tetap menunggu ACC darimu.</T>
+      </View>
+      {!!evening.s.run?.steps.length && <AgentSteps />}
     </Shell>
   );
 }

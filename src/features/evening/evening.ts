@@ -1,19 +1,24 @@
 /**
  * One closing evening at a sample bakery.
  *
- * The AI and payment are simulated here so every screen can be tried.
- * The rules are real: discount limit, price floor, stock and owner approval are
- * checked in code. Later phases move this logic to the server.
+ * The agent is real and runs on a server (see `features/agent`). Counting the
+ * sample photo and payment are still simulated. Discount limit, price floor,
+ * stock and owner approval are checked here in code, whatever the agent says.
  */
 
+import { AgentError, TOOL_TITLES, type AgentClient, type AgentErrorCode, type ShopSnapshot, type ToolName } from '../agent/protocol.ts';
 import { guessBread, type BreadIcon } from './breads.ts';
+import {
+  backupChoice, buildPlan, discountedPrice, nearest500, OFFER_TYPES, PARTNER, planProblem, REJECT_REASONS, rupiah, sum,
+  type Choice, type Item, type OfferType, type Plan, type Rejection, type RejectReason, type Rules, type Stock,
+} from './rules.ts';
 
 export type { BreadIcon } from './breads.ts';
-export type OfferType = 'pack' | 'closed' | 'donate' | 'open';
-export type RejectReason = 'disc' | 'type' | 'donate' | 'sell';
+export { OFFER_TYPES, PARTNER, REJECT_REASONS, rupiah } from './rules.ts';
+export type { Item, OfferType, Plan, RejectReason } from './rules.ts';
 export type OrderStatus = 'bayar' | 'proses' | 'dibayar' | 'refund' | 'kembali' | 'selesai' | 'batal';
 export type UnitStatus = 'offer' | 'donate' | 'risk' | 'base' | 'sold';
-export type Phase = 'wait' | 'think' | 'proposal' | 'stuck' | 'running' | 'calm' | 'closed';
+export type Phase = 'wait' | 'think' | 'proposal' | 'stuck' | 'failed' | 'running' | 'calm' | 'closed';
 
 export type Product = {
   id: string;
@@ -31,18 +36,13 @@ export type Product = {
   expected: number;
   active: boolean;
 };
-export type Item = { id: string; qty: number };
 export type OfferItem = Item & { left: number };
-export type Plan = {
-  type: OfferType;
-  discount: number;
-  items: Item[];
-  units: number;
-  perPack: number;
-  price: number;
-  normalPrice: number;
+export type Proposal = Plan & {
+  id: number;
+  followUp: boolean;
+  /** The agent's own words. Gone once the owner changes the plan. */
+  why?: string;
 };
-export type Proposal = Plan & { id: number; followUp: boolean };
 export type Offer = {
   type: OfferType;
   discount: number;
@@ -74,7 +74,18 @@ export type Box = { no: number; status: 'free' | 'taken' | 'picked' };
 export type Photo = { uri: string; width: number; height: number };
 /** The two places that use the camera. Only one can have it at a time. */
 export type CameraUse = 'shelf' | 'pickup';
-export type AgentStep = { tool: string; name: string; result: string; rejected: boolean };
+export type AgentStep = { tool: string; name: string; input: string; result: string; rejected: boolean };
+export type AgentRun = {
+  steps: AgentStep[];
+  status: 'jalan' | 'siap' | 'buntu' | 'gagal' | 'selesai';
+  /** Whether the AI or the fixed backup rules made the plan. */
+  by: 'ai' | 'aturan';
+  /** The free AI quota is full for a moment. */
+  waiting: boolean;
+  error?: AgentErrorCode;
+  /** Why the agent found no plan. */
+  why?: string;
+};
 export type LogEntry = { time: string; who: string; text: string };
 export type Advice = { id: string; from: number; to: number };
 
@@ -88,8 +99,10 @@ type State = {
   photo: Photo | null;
   camera: CameraUse | null;
   products: Product[];
-  rules: { maxDiscount: number; floor: number; types: Record<OfferType, boolean> };
-  run: { steps: AgentStep[]; done: number; status: 'jalan' | 'siap' | 'buntu' | 'selesai' } | null;
+  rules: Rules;
+  run: AgentRun | null;
+  /** Plans the owner turned down tonight, oldest first. */
+  rejections: Rejection[];
   proposal: Proposal | null;
   approved: (Proposal & { at: string }) | null;
   offer: Offer | null;
@@ -109,30 +122,18 @@ type State = {
 
 const CLOCK = [19 * 60, 20 * 60 + 15, 21 * 60] as const;
 const CLOSING = 21 * 60;
-const PACK_SIZE = 3;
+/** The server gives up after 90 seconds, so this only catches a lost connection. */
+const AGENT_TIMEOUT = 100_000;
 
 export const SHOP = 'Toko Roti Kenanga';
-export const PARTNER = 'Rumah Singgah Melati';
 /** Made up for the demo, like the partner itself. */
 export const PARTNER_ADDRESS = 'Jl. Melati Ujung No. 7, Bogor';
 export const PARTNER_NOTE = 'Alamat rekaan untuk demo';
-export const OFFER_TYPES: Record<OfferType, string> = {
-  pack: 'Paket kejutan',
-  closed: 'Penawaran tertutup',
-  donate: 'Donasi',
-  open: 'Diskon terbuka',
-};
 export const OFFER_NOTES: Record<OfferType, string> = {
   pack: 'Isi acak, jenis roti tidak disebut',
   closed: 'Hanya pelanggan terdaftar',
   donate: `Ke ${PARTNER}`,
   open: 'Terlihat semua pembeli',
-};
-export const REJECT_REASONS: Record<RejectReason, string> = {
-  disc: 'Diskon terlalu besar',
-  type: 'Jenisnya tidak cocok',
-  donate: 'Lebih baik donasi',
-  sell: 'Coba jual lagi',
 };
 export const ORDER_STATUS: Record<OrderStatus, string> = {
   bayar: 'Menunggu pembayaran',
@@ -144,8 +145,6 @@ export const ORDER_STATUS: Record<OrderStatus, string> = {
   batal: 'Dibatalkan',
 };
 
-export const rupiah = (n: number) =>
-  (n < 0 ? '-' : '') + 'Rp' + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const clockText = (m: number) =>
   `${String(Math.floor(m / 60)).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`;
 export const DESCRIPTION_MAX = 60;
@@ -156,9 +155,7 @@ export function boxNames(boxes: number[]) {
   return `kotak nomor ${list}`;
 }
 
-const nearest500 = (n: number) => Math.round(n / 500) * 500;
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-const sum = <T>(list: T[], pick: (item: T) => number) => list.reduce((t, x) => t + pick(x), 0);
 
 const product = (id: BreadIcon, name: string, price: number, made: number, seen: number): Product => ({
   id, icon: id, name, price, made, seen, count: seen, fit: true, expected: 2, active: true,
@@ -180,6 +177,7 @@ const freshState = (): State => ({
   ],
   rules: { maxDiscount: 40, floor: 5000, types: { pack: true, closed: true, donate: true, open: false } },
   run: null,
+  rejections: [],
   proposal: null,
   approved: null,
   offer: null,
@@ -207,10 +205,13 @@ export class Evening {
   private nextProposal = 1;
   private nextProduct = 1;
   private toastTimer?: ReturnType<typeof setTimeout>;
+  private agentStop?: AbortController;
   private speed: number;
+  private agent: AgentClient;
 
-  constructor(speed = 1) {
+  constructor(speed: number, agent: AgentClient) {
     this.speed = speed;
+    this.agent = agent;
   }
 
   subscribe = (listener: () => void) => {
@@ -280,6 +281,7 @@ export class Evening {
     if (run?.status === 'jalan') return 'think';
     if (proposal) return 'proposal';
     if (run?.status === 'buntu') return 'stuck';
+    if (run?.status === 'gagal') return 'failed';
     return offer || donation ? 'running' : 'calm';
   }
 
@@ -291,7 +293,7 @@ export class Evening {
 
   order(id: number) { return this.s.orders.find((o) => o.id === id); }
 
-  discounted(p: Product, discount: number) { return nearest500(p.price * (1 - discount / 100)); }
+  discounted(p: Product, discount: number) { return discountedPrice(p.price, discount); }
 
   private surplus(p: Product) { return p.active && p.fit ? Math.max(0, p.count - p.expected) : 0; }
 
@@ -387,15 +389,15 @@ export class Evening {
     if (!this.totalCount) return this.say('Isi jumlah roti dulu');
     this.s.count = 'done';
     this.note('Staf', `Memastikan ${this.totalCount} roti dan kelayakannya`);
-    if (this.atRisk) return this.think();
+    if (this.atRisk) return void this.think();
     this.note('Agen', 'Tidak ada roti berisiko sisa');
     this.changed();
   }
 
   recount() {
     if (this.s.offer || this.s.donation) return this.say('Rencana sudah berjalan, hitungan dikunci');
-    this.generation++;
-    Object.assign(this.s, { proposal: null, run: null, count: 'none', photo: null });
+    this.stopWork();
+    Object.assign(this.s, { proposal: null, run: null, rejections: [], count: 'none', photo: null });
     this.changed();
   }
 
@@ -428,44 +430,25 @@ export class Evening {
 
   /** Why a plan breaks the shop rules, or an empty string. */
   problemWith(plan: Plan) {
-    const { maxDiscount, floor, types } = this.s.rules;
-    if (!types[plan.type]) return `${OFFER_TYPES[plan.type]} tidak diizinkan aturan toko`;
-    if (plan.type === 'donate') return '';
-    if (plan.discount > maxDiscount) return `Diskon ${plan.discount}% melewati batas ${maxDiscount}%`;
-    const tooCheap = plan.items.find((i) => this.discounted(this.product(i.id), plan.discount) < floor);
-    return tooCheap ? `Harga ${this.product(tooCheap.id).name} di bawah ${rupiah(floor)}` : '';
+    return planProblem(this.stock, this.s.rules, plan);
   }
 
-  private get available(): Item[] {
-    return this.s.offer
-      ? this.s.offer.items.map((i) => ({ id: i.id, qty: i.left }))
+  /** Bread that a plan may use: what is left of the offer, or what is at risk. */
+  private get stock(): Stock[] {
+    const { offer } = this.s;
+    const items = offer
+      ? offer.items.map((i) => ({ id: i.id, qty: i.left }))
       : this.activeProducts.map((p) => ({ id: p.id, qty: this.surplus(p) }));
+    return items.map((i) => {
+      const { name, price } = this.product(i.id);
+      return { ...i, name, price };
+    });
   }
 
-  get maxUnits() { return sum(this.available, (i) => i.qty); }
+  get maxUnits() { return sum(this.stock, (i) => i.qty); }
 
   plan(type: OfferType, discount: number, units: number): Plan {
-    // Take from the biggest pile first, so the shelf empties evenly.
-    const piles = this.available.map((i) => ({ ...i, taken: 0 }));
-    for (let n = 0; n < units; n++) {
-      const biggest = piles.filter((x) => x.taken < x.qty).sort((a, b) => (b.qty - b.taken) - (a.qty - a.taken))[0];
-      if (!biggest) break;
-      biggest.taken++;
-    }
-    const items = piles.filter((x) => x.taken).map((x) => ({ id: x.id, qty: x.taken }));
-    const total = sum(items, (i) => i.qty);
-    const average = sum(items, (i) => i.qty * this.product(i.id).price) / (total || 1);
-    const perPack = type === 'pack' ? clamp(total, 1, PACK_SIZE) : 1;
-    const free = type === 'donate';
-    return {
-      type,
-      items,
-      units: total,
-      perPack,
-      discount: free ? 0 : discount,
-      price: free ? 0 : nearest500(average * perPack * (1 - discount / 100)),
-      normalPrice: nearest500(average * perPack),
-    };
+    return buildPlan(this.stock, { type, discount, units });
   }
 
   titleOf(plan: Plan) {
@@ -475,13 +458,13 @@ export class Evening {
   reasonsFor(plan: Plan) {
     if (plan.type === 'donate') {
       return [
-        `${this.minutesLeft} menit lagi tutup dan ${plan.units} roti belum terjual`,
+        `${this.minutesLeft} menit lagi tutup dan ${this.maxUnits} roti belum terjual`,
         `Dijemput ${PARTNER} pukul 21.15`,
         'Harga di etalase tidak berubah',
       ];
     }
     return [
-      `${plan.units} roti kemungkinan tidak laku sampai tutup`,
+      `${this.maxUnits} roti kemungkinan tidak laku sampai tutup`,
       plan.type === 'open'
         ? 'Terlihat semua pembeli, jadi lebih banyak yang bisa beli'
         : 'Hanya terlihat pelanggan terdaftar, jadi harga etalase tetap',
@@ -489,77 +472,101 @@ export class Evening {
     ];
   }
 
-  think(hint: { want?: OfferType; avoid?: OfferType; discount?: number } = {}) {
-    const s = this.s;
-    const generation = ++this.generation;
-    const followUp = !!s.offer;
-    const { maxDiscount, types } = s.rules;
-    const units = this.maxUnits;
-    s.proposal = null;
+  /** What the agent may know. Buyers and their orders stay out of it. */
+  private get snapshot(): ShopSnapshot {
+    const { offer, rules, rejections } = this.s;
+    return {
+      time: this.now,
+      minutesLeft: this.minutesLeft,
+      counted: this.totalCount,
+      stock: this.stock,
+      usualSales: this.activeProducts.map((p) => ({ name: p.name, qty: p.expected })),
+      rules,
+      offer: offer && { type: offer.type, discount: offer.discount, units: offer.units, sold: this.soldFromOffer },
+      rejections,
+    };
+  }
 
-    let order: OfferType[] = followUp ? ['donate', 'closed', 'pack', 'open'] : ['pack', 'closed', 'donate', 'open'];
-    if (hint.want) order = [hint.want, ...order.filter((t) => t !== hint.want)];
-    if (hint.avoid) order = [...order.filter((t) => t !== hint.avoid), hint.avoid];
-    const type = order.find((t) => types[t]);
+  /** Ends running work, so a late answer cannot change anything. */
+  private stopWork() {
+    this.agentStop?.abort();
+    this.agentStop = undefined;
+    return ++this.generation;
+  }
 
-    const steps: AgentStep[] = [];
-    const step = (tool: string, name: string, result: string, rejected = false) =>
-      steps.push({ tool, name, result, rejected });
-    step('get_time_to_close', 'Cek waktu tutup', `${this.minutesLeft} menit lagi`);
-    step('get_leftovers', 'Baca sisa etalase',
-      followUp ? `${units} roti belum terjual` : `${units} dari ${this.totalCount} roti berisiko sisa`);
-    step('get_brand_rules', 'Baca aturan toko', `Diskon maksimum ${maxDiscount}%`);
-    if (followUp) step('get_offer_status', 'Cek penawaran berjalan', `${s.offerSold} roti terjual`);
-    else step('get_sales_history', 'Lihat riwayat penjualan',
-      `Biasanya laku ${sum(this.activeProducts, (p) => p.expected)} roti lagi`);
+  private startRun(by: AgentRun['by']) {
+    const run: AgentRun = { steps: [], status: 'jalan', by, waiting: false };
+    this.s.proposal = null;
+    this.s.run = run;
+    return run;
+  }
 
-    let ready: Plan | null = null;
-    if (!type) {
-      step('propose_plan', 'Susun usulan', 'Semua jenis penawaran dimatikan di aturan toko', true);
-    } else {
-      let discount = hint.discount ?? Math.max(5, maxDiscount - 5);
-      let plan = this.plan(type, discount, units);
-      if (type === 'donate') {
-        step('list_donation_partners', 'Cari penerima donasi', `${PARTNER} bisa menjemput 21.15`);
-      } else if (hint.discount == null) {
-        // Shows that the rules stop the agent, and that it corrects itself.
-        const tooFar = this.plan(type, maxDiscount + 5, units);
-        step('propose_plan', `Usulkan diskon ${maxDiscount + 5}%`, this.problemWith(tooFar), true);
-      }
-      while (type !== 'donate' && this.problemWith(plan) && discount > 5) {
-        discount -= 5;
-        plan = this.plan(type, discount, units);
-      }
-      const problem = this.problemWith(plan);
-      if (problem) step('propose_plan', 'Susun usulan', problem, true);
-      else {
-        ready = plan;
-        step('propose_plan',
-          type === 'donate' ? `Usulkan donasi ${plan.units} roti` : `Usulkan ${OFFER_TYPES[type].toLowerCase()} ${plan.discount}%`,
-          'Lolos aturan, menunggu ACC');
-      }
-    }
-
-    const run: NonNullable<State['run']> = { steps, done: 0, status: 'jalan' };
-    s.run = run;
-    this.note('Agen', followUp ? 'Menyusun rencana baru' : 'Menyusun rencana');
+  /** Asks the AI for a plan and shows every tool it uses while it works. */
+  async think() {
+    const generation = this.stopWork();
+    const run = this.startRun('ai');
+    const stop = new AbortController();
+    this.agentStop = stop;
+    this.note('Agen', this.s.offer ? 'Menyusun rencana baru' : 'Menyusun rencana');
     this.changed();
 
-    const advance = () => {
-      if (generation !== this.generation) return;
-      run.done++;
-      if (run.done < steps.length) this.later(650, advance);
-      else if (ready) {
-        run.status = 'siap';
-        s.proposal = { ...ready, id: this.nextProposal++, followUp };
-        this.note('Agen', `Usulan: ${this.titleOf(ready)}`);
-      } else {
-        run.status = 'buntu';
-        this.note('Agen', 'Tidak ada rencana yang lolos aturan');
+    const timer = setTimeout(() => stop.abort(), AGENT_TIMEOUT);
+    try {
+      for await (const event of this.agent(this.snapshot, stop.signal)) {
+        if (generation !== this.generation) return;
+        run.waiting = event.type === 'wait';
+        if (event.type === 'step') {
+          run.steps.push({
+            tool: event.tool, name: TOOL_TITLES[event.tool as ToolName] ?? event.tool,
+            input: event.input, result: event.result, rejected: !event.ok,
+          });
+        } else if (event.type === 'plan') return this.receive(run, event.choice, event.why);
+        else if (event.type === 'none') return this.giveUp(run, event.why);
+        else if (event.type === 'error') throw new AgentError(event.code);
+        this.changed();
       }
-      this.changed();
-    };
-    this.later(650, advance);
+      throw new AgentError('invalid');
+    } catch (error) {
+      if (generation !== this.generation) return;
+      this.fail(run, stop.signal.aborted ? 'timeout' : error instanceof AgentError ? error.code : 'invalid');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Makes a plan from fixed rules when the AI cannot be reached. */
+  useBackupPlan() {
+    if (this.s.run?.status !== 'gagal') return;
+    this.stopWork();
+    const run = this.startRun('aturan');
+    const choice = backupChoice(this.stock, this.s.rules, !!this.s.offer, this.s.rejections.at(-1));
+    if (choice) this.receive(run, choice);
+    else this.giveUp(run);
+  }
+
+  /** The agent's plan is checked again here. Its word alone is never enough. */
+  private receive(run: AgentRun, choice: Choice, why?: string) {
+    const plan = choice.type in OFFER_TYPES ? this.plan(choice.type, choice.discount, choice.units) : null;
+    if (!plan?.units || this.problemWith(plan)) return this.fail(run, 'invalid');
+    run.status = 'siap';
+    this.s.proposal = { ...plan, id: this.nextProposal++, followUp: !!this.s.offer, ...(why && { why }) };
+    this.note(run.by === 'ai' ? 'Agen' : 'Rencana cadangan', `Usulan: ${this.titleOf(plan)}`);
+    this.changed();
+  }
+
+  private giveUp(run: AgentRun, why?: string) {
+    run.status = 'buntu';
+    run.why = why;
+    this.note(run.by === 'ai' ? 'Agen' : 'Rencana cadangan', 'Tidak ada rencana yang lolos aturan');
+    this.changed();
+  }
+
+  private fail(run: AgentRun, code: AgentErrorCode) {
+    run.status = 'gagal';
+    run.waiting = false;
+    run.error = code;
+    this.note('Agen', 'Gagal menyusun rencana');
+    this.changed();
   }
 
   // ---- owner
@@ -606,7 +613,7 @@ export class Evening {
       this.say(problem);
       return false;
     }
-    Object.assign(this.s.proposal, plan);
+    Object.assign(this.s.proposal, plan, { why: undefined });
     this.note('Pemilik', `Mengubah usulan: ${this.titleOf(plan).toLowerCase()}`);
     this.say('Usulan diperbarui, tinggal ACC');
     return true;
@@ -615,12 +622,9 @@ export class Evening {
   reject(reason: RejectReason) {
     const p = this.s.proposal;
     if (!p) return;
-    const { types } = this.s.rules;
+    this.s.rejections.push({ type: p.type, discount: p.discount, units: p.units, reason });
     this.note('Pemilik', `Tolak: ${REJECT_REASONS[reason].toLowerCase()}`);
-    if (reason === 'disc') this.think({ want: p.type, discount: Math.max(5, p.discount - 10) });
-    else if (reason === 'type') this.think({ avoid: p.type });
-    else if (reason === 'donate') this.think({ want: 'donate' });
-    else this.think({ want: types.closed ? 'closed' : types.pack ? 'pack' : 'open' });
+    void this.think();
     this.say('Agen menyusun usulan baru');
   }
 
@@ -880,17 +884,17 @@ export class Evening {
       // Other customers bring sales to about 60% of the offer.
       const target = Math.round((s.offer.units * 0.6) / s.offer.perPack) * s.offer.perPack;
       this.sellFromOffer(s.offer, clamp(target - s.offerSold, 0, this.offerLeft));
-      if (this.offerLeft) this.think();
+      if (this.offerLeft) void this.think();
       else {
         s.offer.status = 'habis';
         this.note('Agen', 'Penawaran habis terjual');
       }
-    } else if (s.count === 'done' && !s.offer && !s.donation && this.atRisk) this.think();
+    } else if (s.count === 'done' && !s.offer && !s.donation && this.atRisk) void this.think();
   }
 
   private closeShop() {
     const s = this.s;
-    this.generation++;
+    this.stopWork();
     s.clock = 2;
     if (s.proposal) {
       s.proposal = null;
@@ -925,7 +929,7 @@ export class Evening {
   }
 
   reset() {
-    this.generation++;
+    this.stopWork();
     this.s = freshState();
     this.say('Demo diulang dari 19.00');
   }
