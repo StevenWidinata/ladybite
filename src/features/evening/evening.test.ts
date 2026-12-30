@@ -97,6 +97,25 @@ describe('evening', { concurrency: true }, () => {
     assert.equal(e.offerLeft, 9);
   });
 
+  test('a smaller donation cannot take bread that a buyer bought before ACC', async () => {
+    const e = await counted();
+    e.approve();
+    e.advanceClock();
+    await settle();
+    assert.equal(e.s.proposal?.type, 'donate');
+    assert.ok(e.editProposal('donate', 0, 3));
+    e.changeCart('pack', 1);
+    assert.ok(e.placeOrder(), 'a buyer takes a box while the owner is deciding');
+    e.approve();
+    assert.equal(e.s.donation, null, 'the owner has to change the plan first');
+    assert.ok(e.s.proposal);
+    e.s.offer?.items.forEach((i) => assert.ok(i.left >= 0, `${i.id} left ${i.left}`));
+    assert.ok(e.editProposal('donate', 0, 3));
+    e.approve();
+    assert.equal(e.donated, 3);
+    e.s.offer?.items.forEach((i) => assert.ok(i.left >= 0, `${i.id} left ${i.left}`));
+  });
+
   test('a rejection leads to a different proposal', async () => {
     const e = await counted();
     e.reject('disc');

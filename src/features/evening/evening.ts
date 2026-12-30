@@ -531,6 +531,15 @@ export class Evening {
 
   get maxUnits() { return sum(this.stock, (i) => i.qty); }
 
+  /** Buyers keep ordering while the owner decides, so each bread is checked again, not only the total. */
+  private shortOf(plan: Plan) {
+    const stock = this.stock;
+    const short = plan.items.find((i) => i.qty > (stock.find((x) => x.id === i.id)?.qty ?? 0));
+    if (!short) return '';
+    const left = stock.find((x) => x.id === short.id)?.qty ?? 0;
+    return `${this.product(short.id).name} tinggal ${left}`;
+  }
+
   plan(type: OfferType, discount: number, units: number): Plan {
     return buildPlan(this.stock, { type, discount, units });
   }
@@ -676,7 +685,7 @@ export class Evening {
     const p = s.proposal;
     if (!p) return;
     if (this.closed) return this.say('Toko sudah tutup');
-    const problem = this.problemWith(p) || (p.units > this.maxUnits ? `Sisa roti tinggal ${this.maxUnits}` : '');
+    const problem = this.problemWith(p) || this.shortOf(p);
     if (problem) return this.say(`${problem}. Ubah usulan dulu.`);
 
     if (s.offer) s.offer.status = 'ditutup';
