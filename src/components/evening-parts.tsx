@@ -97,6 +97,7 @@ export function AgentSteps({ open }: { open?: boolean }) {
     <Block title="Langkah agen">
       {!run && <T color={colors.muted}>Agen mulai bekerja setelah staf memastikan hitungan.</T>}
       {run?.by === 'aturan' && <T color={colors.muted}>Rencana ini dibuat dari aturan tetap, bukan oleh AI.</T>}
+      {run?.by === 'ai' && !run.steps.length && run.status !== 'jalan' && <T color={colors.muted}>Agen berhenti sebelum sempat memakai alat.</T>}
       {!!run && (!!run.steps.length || run.status === 'jalan') && (
         <List>
           {run.steps.map((step, i) => (

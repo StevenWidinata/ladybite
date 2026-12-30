@@ -110,8 +110,8 @@ function Failed() {
       side={<Shelf />}
       actions={
         <>
-          <Button label="Coba lagi" onPress={() => void evening.think()} style={{ flexGrow: 1, maxWidth: 320 }} />
-          <Button kind="pale" label="Rencana cadangan" onPress={() => evening.useBackupPlan()} />
+          <Button label="Coba lagi" onPress={() => void evening.think()} style={[s.small, { flexGrow: 1, maxWidth: 320 }]} />
+          <Button kind="pale" label="Rencana cadangan" onPress={() => evening.useBackupPlan()} style={[s.small, { flexShrink: 1 }]} />
         </>
       }
     >
