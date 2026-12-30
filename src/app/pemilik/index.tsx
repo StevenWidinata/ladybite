@@ -7,7 +7,7 @@ import { Block, Tally } from '@/components/layout';
 import { Nota } from '@/components/nota';
 import { Shell } from '@/components/shell';
 import { T } from '@/components/text';
-import { PARTNER, rupiah } from '@/features/evening/evening';
+import { PARTNER, PARTNER_ADDRESS, PARTNER_NOTE, rupiah } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 import { useWide } from '@/theme/use-wide';
@@ -105,6 +105,18 @@ function Running() {
   return (
     <Shell role="pemilik" face={donation ? 'mbah' : 'senang'} say={say} side={<><Shelf /><AgentSteps /></>}>
       {approved && <Nota key={approved.id} plan={approved} number={approved.id} time={approved.at} stamped />}
+      {donation && (
+        <Block title="Penerima donasi">
+          <T kind="strong">{PARTNER}</T>
+          <T>{PARTNER_ADDRESS}</T>
+          <T style={{ marginTop: 6 }}>
+            {donation.status === 'diserahkan'
+              ? `${evening.donated} roti sudah dijemput.`
+              : `Dijemput pukul 21.15. Siapkan ${evening.donated} roti di kasir.`}
+          </T>
+          <T kind="small">{PARTNER_NOTE}.</T>
+        </Block>
+      )}
       {offer && (
         <Block title={offer.status === 'habis' ? 'Habis terjual' : 'Sudah terjual'}>
           {evening.soldFromOffer > 0 && <Tally n={evening.soldFromOffer} scale={0.85} color={colors.red} />}
