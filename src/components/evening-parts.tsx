@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { rupiah, type Plan, type Product } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
@@ -11,10 +11,14 @@ import { T } from './text';
 
 type BreadRowProps = { product: Product; note?: string; large?: boolean; children?: React.ReactNode };
 
+/** Large bread pictures shrink on very small phones, so names keep their room. */
+export const useBreadPicture = () => (useWindowDimensions().width < 360 ? 40 : 84);
+
 export function BreadRow({ product, note, large, children }: BreadRowProps) {
+  const picture = useBreadPicture();
   return (
     <View style={s.bread}>
-      <Ink name={product.icon} width={large ? 84 : 62} />
+      <Ink name={product.icon} width={large ? picture : Math.min(picture, 62)} />
       <View style={{ flex: 1 }}>
         <T kind="strong">{product.name}</T>
         {note && <T kind="small">{note}</T>}
@@ -136,29 +140,9 @@ export function Tomorrow() {
   );
 }
 
-/** The display case as a picture. `dark` is the photo that could not be read. */
-export function CasePhoto({ perShelf, dark }: { perShelf: number; dark?: boolean }) {
-  return (
-    <View role="img" accessibilityLabel={dark ? 'Foto etalase yang terlalu gelap' : 'Contoh foto etalase'} style={dark && s.dark}>
-      {useEvening().s.products.slice(0, 4).map((p) => (
-        <View key={p.id} style={{ marginBottom: 10 }}>
-          <View style={s.shelf}>
-            {Array.from({ length: Math.min(p.seen, perShelf) }, (_, i) => (
-              <View key={i} style={{ flexShrink: 1 }}><Ink name={p.icon} width={52} opacity={dark ? 0.22 : 1} /></View>
-            ))}
-          </View>
-          <Ink name="shelf" width={0} height={10} color={dark ? '#4a4039' : colors.ink} style={{ width: '100%' }} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
   bread: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 7 },
   reason: { flexDirection: 'row', gap: 10, paddingVertical: 4 },
   strike: { position: 'absolute', left: -4, right: -4, top: 6, width: 'auto' },
   log: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
-  shelf: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 5, height: 44, overflow: 'hidden' },
-  dark: { backgroundColor: colors.ink, marginHorizontal: -20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 8 },
 });

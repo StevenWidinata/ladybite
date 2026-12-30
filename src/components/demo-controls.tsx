@@ -13,7 +13,7 @@ export function DemoControls() {
   const { clock, photoFails, member } = evening.s;
   return (
     <Block title="Mode demo">
-      <T color={colors.muted}>Data contoh. Hitungan foto contoh dan pembayaran masih simulasi.</T>
+      <T color={colors.muted}>Data contoh. Agen dan hitungan foto memakai AI, pembayaran masih simulasi.</T>
       <View style={{ gap: 6, marginVertical: 10 }}>
         <Button
           kind="pale"
@@ -23,7 +23,7 @@ export function DemoControls() {
         <Button kind="pale" label="Habiskan penawaran" onPress={() => evening.sellOut()} />
         <Button kind="pale" label="Ulangi dari 19.00" onPress={() => evening.reset()} />
       </View>
-      <Check label="Foto contoh gagal dibaca" checked={photoFails} onPress={() => evening.setPhotoFails(!photoFails)} />
+      <Check label="Foto contoh terlalu gelap" checked={photoFails} onPress={() => evening.setPhotoFails(!photoFails)} />
       <Check label="Pembeli sudah terdaftar" checked={member} onPress={() => evening.setMember(!member)} />
     </Block>
   );

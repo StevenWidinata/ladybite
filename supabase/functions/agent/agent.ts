@@ -47,9 +47,9 @@ const read = (name: ToolName, description: string): Tool =>
 
 export const TOOLS: Tool[] = [
   read('get_time_to_close', 'Jam sekarang dan berapa menit lagi toko tutup.'),
-  read('get_leftovers', 'Roti yang berisiko sisa atau belum terjual, per jenis, dengan harga normal.'),
+  read('get_leftovers', 'Roti yang berisiko sisa atau belum terjual, per jenis, dengan harga normal. Jumlahnya sudah dikurangi perkiraan penjualan biasa, jadi jangan dikurangi lagi.'),
   read('get_brand_rules', 'Batas diskon, harga terendah, dan jenis rencana yang diizinkan pemilik.'),
-  read('get_sales_history', 'Perkiraan berapa roti yang biasanya masih laku sampai tutup tanpa penawaran.'),
+  read('get_sales_history', 'Perkiraan berapa roti yang biasanya masih laku sampai tutup tanpa penawaran. Sudah diperhitungkan dalam get_leftovers.'),
   read('get_offer_status', 'Penawaran yang sedang berjalan malam ini dan berapa yang sudah terjual.'),
   read('get_owner_feedback', 'Usulan yang ditolak pemilik malam ini beserta alasannya.'),
   read('list_donation_partners', 'Penerima donasi yang bisa menjemput malam ini.'),
@@ -102,7 +102,7 @@ function runTool(shop: ShopSnapshot, call: FunctionCall, known: Set<string>): Ou
       return {
         ok: true,
         text: offer ? `${units} roti belum terjual` : `${units} dari ${shop.counted} roti berisiko sisa`,
-        data: { total: units, breads: stock.map((i) => ({ name: i.name, units: i.qty, price: i.price })) },
+        data: { units_available_for_plan: units, breads: stock.map((i) => ({ name: i.name, units: i.qty, price: i.price })) },
       };
     case 'get_brand_rules': {
       const allowed = Object.entries(rules.types).filter(([, on]) => on).map(([type]) => type);

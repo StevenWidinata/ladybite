@@ -3,14 +3,14 @@ import { describe, test } from 'node:test';
 
 import { boxNames, Evening } from './evening.ts';
 import { clues, letter } from './surprise.ts';
-import { testAgent } from './test-agent.ts';
+import { samplePhoto, testAgent, testCounter } from './test-agent.ts';
 
 const settle = () => new Promise((done) => setTimeout(done, 400));
 
 /** The sample evening: 15 breads at risk, offered as 5 surprise boxes of 3. */
 async function packs() {
-  const e = new Evening(0, testAgent);
-  e.takePhoto();
+  const e = new Evening(0, testAgent, testCounter);
+  void e.usePhoto(samplePhoto);
   await settle();
   e.changeCount('croissant', -1);
   e.confirmCount();

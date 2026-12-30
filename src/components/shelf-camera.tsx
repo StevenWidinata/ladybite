@@ -12,6 +12,8 @@ import { Shell } from './shell';
 import { T } from './text';
 import { Viewfinder } from './viewfinder';
 
+export const PHOTO_NOTE = 'Foto dikirim ke AI Google untuk dihitung. Pastikan tidak ada orang di dalamnya.';
+
 /** Take a photo of the shelf, look at it, then keep it or try again. */
 export function ShelfCamera({ side }: { side: ReactNode }) {
   const evening = useEvening();
@@ -47,7 +49,7 @@ export function ShelfCamera({ side }: { side: ReactNode }) {
         compact
         actions={
           <>
-            <Button label="Pakai foto ini" onPress={() => evening.usePhoto(photo)} style={main} />
+            <Button label="Pakai foto ini" onPress={() => void evening.usePhoto(photo)} style={main} />
             <Button kind="quiet" label="Foto ulang" onPress={() => setPhoto(null)} />
           </>
         }
@@ -71,6 +73,7 @@ export function ShelfCamera({ side }: { side: ReactNode }) {
       }
     >
       <Viewfinder label="Kamera etalase" camera={camera} onReady={() => setReady(true)} />
+      <T kind="small">{PHOTO_NOTE}</T>
     </Shell>
   );
 }

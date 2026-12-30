@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { Evening, rupiah } from './evening.ts';
-import { testAgent } from './test-agent.ts';
+import { darkPhoto, samplePhoto, testAgent, testCounter } from './test-agent.ts';
 
 const settle = () => new Promise((done) => setTimeout(done, 400));
 
 async function counted() {
-  const e = new Evening(0, testAgent);
-  e.takePhoto();
+  const e = new Evening(0, testAgent, testCounter);
+  void e.usePhoto(samplePhoto);
   await settle();
   e.changeCount('croissant', -1);
   e.confirmCount();
@@ -19,8 +19,8 @@ async function counted() {
 // Each test owns its evening, so they can wait at the same time.
 describe('evening', { concurrency: true }, () => {
   test('README story: 24 counted, 23 confirmed, 9 sold, 6 donated, nothing wasted', async () => {
-    const e = new Evening(0, testAgent);
-    e.takePhoto();
+    const e = new Evening(0, testAgent, testCounter);
+    void e.usePhoto(samplePhoto);
     await settle();
     assert.equal(e.totalCount, 24);
     e.changeCount('croissant', -1);
@@ -113,9 +113,9 @@ describe('evening', { concurrency: true }, () => {
   });
 
   test('the agent stops when every offer type is switched off', async () => {
-    const e = new Evening(0, testAgent);
+    const e = new Evening(0, testAgent, testCounter);
     (['pack', 'closed', 'donate'] as const).forEach((t) => e.toggleOfferType(t));
-    e.takePhoto();
+    void e.usePhoto(samplePhoto);
     await settle();
     e.confirmCount();
     await settle();
@@ -124,12 +124,13 @@ describe('evening', { concurrency: true }, () => {
   });
 
   test('a failed photo falls back to counting by hand, and unfit bread is never offered', async () => {
-    const e = new Evening(0, testAgent);
-    e.setPhotoFails(true);
-    e.takePhoto();
+    const e = new Evening(0, testAgent, testCounter);
+    void e.usePhoto(darkPhoto);
     await settle();
     assert.equal(e.s.count, 'failed');
+    assert.equal(e.s.countError, 'dark');
     e.countByHand();
+    assert.equal(e.s.photo, darkPhoto, 'staff can still count from the photo');
     e.confirmCount();
     assert.equal(e.s.count, 'review');
     e.changeCount('donat', 5);
@@ -173,7 +174,7 @@ describe('evening', { concurrency: true }, () => {
   });
 
   test('new products need a name and a sensible price', () => {
-    const e = new Evening(0, testAgent);
+    const e = new Evening(0, testAgent, testCounter);
     assert.equal(e.addProduct(' ', '15000'), false);
     assert.equal(e.addProduct('Roti keju', '10'), false);
     assert.equal(e.addProduct('Roti keju', '15.000'), true);
@@ -181,20 +182,48 @@ describe('evening', { concurrency: true }, () => {
     assert.equal(rupiah(1234567), 'Rp1.234.567');
   });
 
-  test('a real photo is never counted by the simulated AI', () => {
-    const e = new Evening(0, testAgent);
+  test('an AI count is only a suggestion until staff confirm it', async () => {
+    const e = new Evening(0, testAgent, testCounter);
     e.openCamera('shelf');
-    e.usePhoto({ uri: 'data:,', width: 4, height: 3 });
-    assert.equal(e.s.count, 'review');
-    assert.equal(e.totalCount, 0);
+    void e.usePhoto(samplePhoto);
+    assert.equal(e.s.count, 'loading');
     assert.equal(e.s.camera, null);
-    assert.ok(e.s.photo);
+    await settle();
+    assert.equal(e.s.count, 'review');
+    assert.equal(e.s.countedBy, 'ai');
+    assert.deepEqual(e.s.unsure, ['donat']);
+    assert.equal(e.s.run, null, 'the agent waits for staff');
     e.changeCount('donat', 1);
+    assert.deepEqual(e.s.unsure, []);
     e.confirmCount();
-    e.usePhoto({ uri: 'data:,late', width: 4, height: 3 });
+    void e.usePhoto(darkPhoto);
     assert.equal(e.s.count, 'done', 'a late photo cannot undo a confirmed count');
     e.recount();
     assert.equal(e.s.photo, null);
+  });
+
+  test('counting by hand while the AI is still busy keeps the numbers of staff', async () => {
+    const e = new Evening(0, testAgent, testCounter);
+    void e.usePhoto(samplePhoto);
+    e.countByHand();
+    e.changeCount('donat', 2);
+    await settle();
+    assert.equal(e.totalCount, 2);
+    assert.equal(e.s.countedBy, 'tangan');
+  });
+
+  test('without a connection the photo stays, so staff can retry or count from it', async () => {
+    const e = new Evening(0, testAgent, testCounter);
+    const own = { uri: 'sendiri', width: 4, height: 3 };
+    void e.usePhoto(own);
+    await settle();
+    assert.equal(e.s.countError, 'offline');
+    assert.equal(e.s.photo, own);
+    void e.usePhoto(own);
+    assert.equal(e.s.count, 'loading');
+    e.retakePhoto();
+    await settle();
+    assert.equal(e.s.count, 'none');
   });
 
   test('only our own paid codes can be scanned, and only once', async () => {

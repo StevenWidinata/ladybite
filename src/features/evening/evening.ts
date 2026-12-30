@@ -1,12 +1,12 @@
 /**
  * One closing evening at a sample bakery.
  *
- * The agent is real and runs on a server (see `features/agent`). Counting the
- * sample photo and payment are still simulated. Discount limit, price floor,
+ * The agent and the photo count are real and run on a server (see
+ * `features/agent`). Payment is still simulated. Discount limit, price floor,
  * stock and owner approval are checked here in code, whatever the agent says.
  */
 
-import { AgentError, TOOL_TITLES, type AgentClient, type AgentErrorCode, type ShopSnapshot, type ToolName } from '../agent/protocol.ts';
+import { AgentError, TOOL_TITLES, type AgentClient, type AgentErrorCode, type CountClient, type PhotoProblem, type ShopSnapshot, type ToolName } from '../agent/protocol.ts';
 import { guessBread, type BreadIcon } from './breads.ts';
 import {
   backupChoice, buildPlan, discountedPrice, nearest500, OFFER_TYPES, PARTNER, planProblem, REJECT_REASONS, rupiah, sum,
@@ -28,8 +28,6 @@ export type Product = {
   description?: string;
   price: number;
   made: number;
-  /** What the photo count returns. */
-  seen: number;
   count: number;
   fit: boolean;
   /** Units that usually still sell before closing. */
@@ -94,8 +92,12 @@ type State = {
   member: boolean;
   photoFails: boolean;
   count: 'none' | 'loading' | 'failed' | 'review' | 'done';
-  countedByHand: boolean;
-  /** A real photo of the shelf. Empty when the sample photo was used. */
+  countedBy: 'ai' | 'tangan';
+  /** Breads whose AI count staff should check first. */
+  unsure: string[];
+  /** Breads in the photo that the shop does not list. */
+  others: number;
+  countError: PhotoProblem | AgentErrorCode | null;
   photo: Photo | null;
   camera: CameraUse | null;
   products: Product[];
@@ -124,6 +126,8 @@ const CLOCK = [19 * 60, 20 * 60 + 15, 21 * 60] as const;
 const CLOSING = 21 * 60;
 /** The server gives up after 90 seconds, so this only catches a lost connection. */
 const AGENT_TIMEOUT = 100_000;
+/** Staff are standing at the shelf, so after this they count themselves. */
+const COUNT_TIMEOUT = 50_000;
 
 export const SHOP = 'Toko Roti Kenanga';
 /** Made up for the demo, like the partner itself. */
@@ -157,8 +161,8 @@ export function boxNames(boxes: number[]) {
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
-const product = (id: BreadIcon, name: string, price: number, made: number, seen: number): Product => ({
-  id, icon: id, name, price, made, seen, count: seen, fit: true, expected: 2, active: true,
+const product = (id: BreadIcon, name: string, price: number, made: number): Product => ({
+  id, icon: id, name, price, made, count: 0, fit: true, expected: 2, active: true,
 });
 
 const freshState = (): State => ({
@@ -166,14 +170,17 @@ const freshState = (): State => ({
   member: true,
   photoFails: false,
   count: 'none',
-  countedByHand: false,
+  countedBy: 'tangan',
+  unsure: [],
+  others: 0,
+  countError: null,
   photo: null,
   camera: null,
   products: [
-    product('sobek', 'Roti sobek', 18000, 20, 6),
-    product('croissant', 'Croissant', 22000, 24, 8),
-    product('donat', 'Donat', 9000, 30, 5),
-    product('cokelat', 'Roti cokelat', 12000, 24, 5),
+    product('sobek', 'Roti sobek', 18000, 20),
+    product('croissant', 'Croissant', 22000, 24),
+    product('donat', 'Donat', 9000, 30),
+    product('cokelat', 'Roti cokelat', 12000, 24),
   ],
   rules: { maxDiscount: 40, floor: 5000, types: { pack: true, closed: true, donate: true, open: false } },
   run: null,
@@ -208,10 +215,12 @@ export class Evening {
   private agentStop?: AbortController;
   private speed: number;
   private agent: AgentClient;
+  private counter: CountClient;
 
-  constructor(speed: number, agent: AgentClient) {
+  constructor(speed: number, agent: AgentClient, counter: CountClient) {
     this.speed = speed;
     this.agent = agent;
+    this.counter = counter;
   }
 
   subscribe = (listener: () => void) => {
@@ -238,11 +247,6 @@ export class Evening {
 
   private note(who: string, text: string) {
     this.s.log.push({ time: this.now, who, text });
-  }
-
-  private later(ms: number, run: () => void) {
-    const generation = this.generation;
-    setTimeout(() => generation === this.generation && run(), ms * this.speed);
   }
 
   // ---- what the screens read
@@ -331,49 +335,76 @@ export class Evening {
     this.changed();
   }
 
-  /** No AI reads real photos yet, so staff count from the picture. */
-  usePhoto(photo: Photo) {
-    if (this.closed || this.s.count === 'loading' || this.s.count === 'done') return;
-    this.s.camera = null;
-    this.countByHand();
-    this.s.photo = photo;
+  /** Lets the AI count the photo. Its numbers only fill in the form for staff. */
+  async usePhoto(photo: Photo) {
+    const s = this.s;
+    if (this.closed || s.count === 'loading' || s.count === 'done') return;
+    const generation = this.stopWork();
+    const stop = new AbortController();
+    this.agentStop = stop;
+    this.clearCount();
+    Object.assign(s, { camera: null, photo, count: 'loading' });
     this.note('Staf', 'Memotret etalase');
+    this.changed();
+
+    const breads = this.activeProducts.map(({ id, name, description }) => ({ id, name, ...(description && { description }) }));
+    const timer = setTimeout(() => stop.abort(), COUNT_TIMEOUT);
+    let error: State['countError'] = null;
+    try {
+      const answer = await this.counter(photo, breads, stop.signal);
+      if (generation !== this.generation) return;
+      if (answer.type === 'counted') {
+        for (const found of answer.breads) {
+          const p = this.activeProducts.find((x) => x.id === found.id);
+          if (!p) continue;
+          p.count = clamp(Math.round(found.count) || 0, 0, 99);
+          if (!found.sure) s.unsure.push(p.id);
+        }
+        s.others = answer.others;
+      } else error = answer.type === 'unreadable' ? answer.problem : answer.code;
+    } catch (e) {
+      if (generation !== this.generation) return;
+      error = stop.signal.aborted ? 'timeout' : e instanceof AgentError ? e.code : 'invalid';
+    } finally {
+      clearTimeout(timer);
+    }
+    s.countError = error;
+    s.count = error ? 'failed' : 'review';
+    if (!error) s.countedBy = 'ai';
+    this.note('Agen', error ? 'Foto gagal dihitung' : `Menghitung ${this.totalCount} roti dari foto`);
     this.changed();
   }
 
-  /** Uses the sample photo, with a simulated count. */
-  takePhoto() {
-    const s = this.s;
-    if (s.count === 'loading' || s.count === 'done') return;
-    s.count = 'loading';
-    s.photo = null;
-    s.camera = null;
-    this.changed();
-    this.later(1500, () => {
-      if (s.photoFails) {
-        s.count = 'failed';
-        this.note('Agen', 'Foto gagal dibaca');
-      } else {
-        s.countedByHand = false;
-        s.products.forEach((p) => { p.count = p.seen; p.fit = true; });
-        s.count = 'review';
-        this.note('Agen', `Menghitung ${this.totalCount} roti dari foto`);
-      }
-      this.changed();
+  private clearCount() {
+    Object.assign(this.s, { countedBy: 'tangan', unsure: [], others: 0, countError: null });
+    this.s.products.forEach((p) => {
+      p.count = 0;
+      p.fit = true;
     });
   }
 
+  /** Keeps the photo, so staff can count from it. */
   countByHand() {
-    this.s.countedByHand = true;
-    this.s.photo = null;
+    if (this.closed || this.s.count === 'done') return;
+    this.stopWork();
+    this.clearCount();
     this.s.camera = null;
-    this.s.products.forEach((p) => { p.count = 0; });
     this.s.count = 'review';
+    this.changed();
+  }
+
+  /** Back to the start, to take another photo. */
+  retakePhoto() {
+    if (this.closed || this.s.count === 'done') return;
+    this.stopWork();
+    this.clearCount();
+    Object.assign(this.s, { count: 'none', photo: null });
     this.changed();
   }
 
   changeCount(id: string, by: number) {
     const p = this.product(id);
+    this.s.unsure = this.s.unsure.filter((u) => u !== id);
     p.count = clamp(p.count + by, 0, 99);
     this.changed();
   }
@@ -693,7 +724,7 @@ export class Evening {
       icon: icon ?? guessBread(name, description)?.icon ?? 'polos',
       name,
       ...(description && { description }),
-      price, made: 10, seen: 0, count: 0, fit: true, expected: 2, active: true,
+      price, made: 10, count: 0, fit: true, expected: 2, active: true,
     });
     this.say(`${name} ditambahkan`);
     return true;

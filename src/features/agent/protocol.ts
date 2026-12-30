@@ -47,6 +47,19 @@ export type AgentEvent =
 
 export type AgentClient = (shop: ShopSnapshot, signal: AbortSignal) => AsyncIterable<AgentEvent>;
 
+/** What the photo reader gets: a small JPEG as base64 and the breads this shop sells. */
+export type CountRequest = { photo: string; breads: { id: string; name: string; description?: string }[] };
+export type PhotoProblem = 'dark' | 'blurry' | 'no_bread';
+export type CountedBread = { id: string; count: number; sure: boolean };
+export type CountAnswer =
+  /** `others` is bread in the photo that the shop does not list. */
+  | { type: 'counted'; breads: CountedBread[]; others: number }
+  | { type: 'unreadable'; problem: PhotoProblem }
+  | { type: 'error'; code: AgentErrorCode };
+
+export type PhotoToCount = { uri: string; width: number; height: number };
+export type CountClient = (photo: PhotoToCount, breads: CountRequest['breads'], signal: AbortSignal) => Promise<CountAnswer>;
+
 export class AgentError extends Error {
   code: AgentErrorCode;
   constructor(code: AgentErrorCode) {

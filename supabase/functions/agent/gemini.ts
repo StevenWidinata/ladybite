@@ -5,7 +5,7 @@ export type FunctionCall = { type: 'function_call'; id: string; name: string; ar
 /** Steps go back to the model exactly as received, so unknown fields must survive. */
 export type ModelStep = { type: string; [key: string]: unknown };
 export type Tool = { type: 'function'; name: string; description: string; parameters: object };
-export type ModelRequest = { system: string; tools: Tool[]; input: ModelStep[]; signal: AbortSignal };
+export type ModelRequest = { system: string; tools: Tool[]; input: ModelStep[]; signal: AbortSignal; think?: 'low' | 'medium' };
 export type Model = (request: ModelRequest) => Promise<ModelStep[]>;
 
 /** The quota is full. `seconds` is how long the server asked to wait, when it said so. */
@@ -18,12 +18,13 @@ export class QuotaError extends AgentError {
 }
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
-const CALL_TIMEOUT = 30_000;
+/** Free models are sometimes overloaded. Better to ask the next one than to wait long. */
+const CALL_TIMEOUT = 15_000;
 
 type Options = { apiKey: string; model: string; fetch?: typeof fetch };
 
 export function gemini({ apiKey, model, fetch: send = fetch }: Options): Model {
-  return async ({ system, tools, input, signal }) => {
+  return async ({ system, tools, input, signal, think = 'low' }) => {
     let response: Response;
     let body: { status?: string; steps?: ModelStep[]; error?: { message?: string } };
     try {
@@ -36,7 +37,7 @@ export function gemini({ apiKey, model, fetch: send = fetch }: Options): Model {
           system_instruction: system,
           tools,
           input,
-          generation_config: { thinking_level: 'low', tool_choice: 'any', max_output_tokens: 4096 },
+          generation_config: { thinking_level: think, tool_choice: 'any', max_output_tokens: 4096 },
         }),
         signal: AbortSignal.any([signal, AbortSignal.timeout(CALL_TIMEOUT)]),
       });
@@ -46,11 +47,35 @@ export function gemini({ apiKey, model, fetch: send = fetch }: Options): Model {
       throw new AgentError(late ? 'timeout' : 'busy');
     }
     if (!response.ok) {
-      console.error(`Gemini ${response.status}: ${String(body.error?.message ?? '').slice(0, 300)}`);
+      console.error(`${model} ${response.status}: ${String(body.error?.message ?? '').slice(0, 300)}`);
       if (response.status === 429) throw new QuotaError(Number(response.headers.get('retry-after')) || undefined);
       throw new AgentError(response.status >= 500 ? 'busy' : 'setup');
     }
     if (!Array.isArray(body.steps) || body.status === 'failed') throw new AgentError('invalid');
     return body.steps;
+  };
+}
+
+/**
+ * One model for one job, with the others as backup. When a model is full,
+ * overloaded or gone, the next one takes over and stays for the rest of the job.
+ */
+export function withBackup(models: Model[]): Model {
+  let current = 0;
+  return async (request) => {
+    let error: unknown;
+    for (let tried = 0; tried < models.length; tried++) {
+      try {
+        return await models[current](request);
+      } catch (e) {
+        error = e;
+        if (!(e instanceof AgentError) || request.signal.aborted) throw e;
+        current = (current + 1) % models.length;
+        // A model cannot read the signed thoughts of another one.
+        const readable = request.input.filter((s) => s.type !== 'thought');
+        request.input.splice(0, request.input.length, ...readable);
+      }
+    }
+    throw error;
   };
 }

@@ -3,7 +3,7 @@
 > **Every bite finds a home.**
 > Agen AI yang membantu toko roti dan kafe kecil mengurangi sisa makanan harian tanpa merusak citra *brand*.
 
-**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. Kamera untuk memotret etalase dan memindai kode QR sudah berfungsi, tetapi foto asli belum dibaca AI, jadi jumlahnya diisi staf. Agen AI menyusun rencana lewat *tool calling* di *server* kecil yang untuk sementara dijalankan di komputer sendiri. Login dan pembayaran masih simulasi, dan basis data belum dipasang.
+**Status:** 🚧 dalam pengembangan. Tampilan aplikasi untuk ketiga peran sudah bisa dicoba dengan data contoh. AI menghitung roti dari foto etalase, lalu staf mengoreksinya. Kode QR pesanan bisa dipindai dengan kamera. Agen AI menyusun rencana lewat *tool calling* di *server* kecil yang untuk sementara dijalankan di komputer sendiri. Login dan pembayaran masih simulasi, dan basis data belum dipasang.
 
 | | |
 |---|---|
@@ -70,6 +70,8 @@ Model memilih sendiri alat yang dipakai dan urutannya. Setiap pemanggilan alat t
 | `propose_plan` | Mengajukan rencana. Jika melanggar aturan, alasannya dikembalikan supaya agen memperbaikinya |
 | `report_no_plan` | Melaporkan bahwa aturan tidak mengizinkan rencana apa pun |
 
+Penghitung foto memakai alat `report_count`. Roti yang meragukan ditandai supaya staf menghitungnya lagi, dan foto yang gelap, buram, atau tanpa roti ditolak alih-alih ditebak. Foto dikecilkan di HP sebelum dikirim dan tidak disimpan oleh *server* Ladybite.
+
 Tidak ada alat untuk mengubah harga, stok, atau penawaran, jadi agen tidak bisa menjalankan apa pun tanpa ACC. Jika AI tidak bisa dihubungi, pemilik dapat mencoba lagi atau memakai rencana cadangan dari aturan tetap, yang ditandai bukan buatan AI.
 
 ## Dukungan Platform
@@ -89,7 +91,7 @@ Ladybite adalah aplikasi HP untuk Android dan iPhone dari satu basis kode. Pemil
 | *Server* | Supabase Edge Functions |
 | Basis data, login, dan foto | Supabase (PostgreSQL, Auth, Storage) |
 | Validasi data | Zod |
-| Agen AI | Gemini 3.8 Flash lewat Interactions API |
+| Agen AI | Gemini 3 Flash lewat Interactions API, dengan Gemini 3.1 Flash-Lite dan 3.5 Flash-Lite sebagai cadangan |
 | Pembayaran | Midtrans Sandbox (mode uji, tanpa uang sungguhan) |
 | Pembuatan APK | EAS Build |
 
@@ -120,7 +122,7 @@ Versi pasti setiap *library* mengikuti `package.json`.
 | Variabel | Kegunaan |
 |---|---|
 | `AI_API_KEY` | API key Gemini dari [Google AI Studio](https://aistudio.google.com/apikey) |
-| `AI_MODEL` | Nama model yang dipakai agen, bawaannya `gemini-3.8-flash` |
+| `AI_MODEL` | Model utama lalu cadangannya, dipisah koma. Kosong berarti memakai bawaan |
 | `ALLOWED_ORIGINS` | Alamat web yang boleh memakai agen. Kosong berarti hanya `localhost` |
 | `MIDTRANS_SERVER_KEY` | *Server key* dari Midtrans Sandbox |
 
@@ -128,7 +130,7 @@ Versi pasti setiap *library* mengikuti `package.json`.
 
 ### Mencoba tampilan aplikasi
 
-Belum memerlukan Supabase. Tanpa API key semua layar tetap bisa dicoba, tetapi agen AI tidak tersambung dan rencananya memakai rencana cadangan.
+Belum memerlukan Supabase. Tanpa API key semua layar tetap bisa dicoba, tetapi staf menghitung sendiri dan rencananya memakai rencana cadangan.
 
 ```bash
 git clone https://github.com/StevenWidinata/ladybite.git
@@ -148,7 +150,7 @@ npm run agent
 
 Saat mencoba di HP, jalankan `HOST=0.0.0.0 npm run agent` dan isi `EXPO_PUBLIC_AGENT_URL` dengan `http://<alamat IP komputer>:8787/agent`.
 
-Pilih peran di layar pertama. **Mode demo** di layar yang sama dipakai untuk memajukan jam, mencoba foto contoh yang gagal dibaca, atau mengulang dari 19.00.
+Pilih peran di layar pertama. **Mode demo** di layar yang sama dipakai untuk memajukan jam, mencoba foto contoh yang terlalu gelap, atau mengulang dari 19.00.
 
 Kamera di browser hanya terbuka lewat `localhost` atau `https`. Pesanan masih tersimpan di satu perangkat, jadi kode QR yang dipindai harus berasal dari pesanan yang dibuat di perangkat yang sama.
 

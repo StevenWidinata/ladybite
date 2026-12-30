@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
-import { agentClient } from '@/features/agent/client';
+import { agentClient, countClient } from '@/features/agent/client';
 
 import { Evening } from './evening';
 
-const evening = new Evening(1, agentClient);
+const evening = new Evening(1, agentClient, countClient);
 const version = () => evening.version;
 
 /** The shared evening. The screen draws again after every change. */

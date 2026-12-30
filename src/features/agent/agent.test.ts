@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { runAgent } from '../../../supabase/functions/agent/agent.ts';
-import { gemini, QuotaError, type Model, type ModelStep } from '../../../supabase/functions/agent/gemini.ts';
+import { gemini, QuotaError, withBackup, type Model, type ModelStep } from '../../../supabase/functions/agent/gemini.ts';
+import { countPhoto } from '../../../supabase/functions/agent/count.ts';
 import { createHandler } from '../../../supabase/functions/agent/handler.ts';
 import { Evening } from '../evening/evening.ts';
+import { testCounter } from '../evening/test-agent.ts';
 import { readEvents } from './events.ts';
 import { AgentError, type AgentClient, type AgentEvent, type ShopSnapshot } from './protocol.ts';
 
@@ -117,12 +119,55 @@ describe('gemini', { concurrency: true }, () => {
   });
 });
 
+describe('backup models', { concurrency: true }, () => {
+  test('the next model takes over, stays, and never sees foreign thoughts', async () => {
+    const first = script(reads(), new AgentError('busy'));
+    const second = script([propose('pack', 60)], [propose('pack', 30)]);
+    const events = await run(withBackup([first.model, second.model]));
+    assert.equal(events.at(-1)?.type, 'plan');
+    assert.ok(!events.some((e) => e.type === 'wait'));
+    assert.equal(first.inputs.length, 2);
+    assert.ok(!second.inputs[0].some((s) => s.type === 'thought'));
+    assert.equal(second.inputs[0].filter((s) => s.type === 'function_result').length, 2);
+  });
+});
+
+describe('photo count', { concurrency: true }, () => {
+  const breads = [{ id: 'donat', name: 'Donat' }, { id: 'sobek', name: 'Roti sobek' }];
+  const report = (args: object) => [call('report_count', { problem: 'none', others: 0, breads: [], ...args })];
+  const count = (...turns: ModelStep[][]) => countPhoto({ photo: '/9j/AAAA', breads }, script(...turns).model, new AbortController().signal);
+
+  test('unknown breads are ignored, forgotten ones are marked for staff', async () => {
+    const answer = await count(report({ others: 2, breads: [{ id: 'donat', count: 500, sure: true }, { id: 'pizza', count: 3, sure: true }] }));
+    assert.deepEqual(answer, { type: 'counted', others: 2, breads: [{ id: 'donat', count: 99, sure: false }, { id: 'sobek', count: 0, sure: false }] });
+  });
+
+  test('a bad photo or a photo without bread gives no numbers', async () => {
+    assert.deepEqual(await count(report({ problem: 'dark', breads: [{ id: 'donat', count: 4, sure: true }] })), { type: 'unreadable', problem: 'dark' });
+    assert.deepEqual(await count(report({})), { type: 'unreadable', problem: 'no_bread' });
+  });
+
+  test('nonsense gets one more chance, then an error', async () => {
+    const good = report({ breads: [{ id: 'donat', count: 1, sure: true }, { id: 'sobek', count: 0, sure: true }] });
+    assert.equal((await count([], good)).type, 'counted');
+    assert.deepEqual(await count(report({ others: -1 }), []), { type: 'error', code: 'invalid' });
+  });
+
+  test('the server only takes JPEG photos', async () => {
+    const handle = createHandler({ models: [script(report({ others: 1 })).model], origins: [] });
+    const send = (photo: string) => handle(new Request('http://local/agent/count', { method: 'POST', body: JSON.stringify({ photo, breads }) }), 'a');
+    assert.equal((await send('iVBORw0KGgo=')).status, 400);
+    assert.equal((await send('/9j/<script>')).status, 400);
+    assert.equal((await (await send('/9j/AAAA')).json()).type, 'counted');
+  });
+});
+
 describe('agent server', { concurrency: true }, () => {
   const post = (body: unknown, headers = {}) =>
-    new Request('http://local/agent', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers });
+    new Request('http://local/agent/plan', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers });
 
   test('streams events that the app can read', async () => {
-    const handle = createHandler({ model: script(reads(), [propose('pack', 30)]).model, origins: [] });
+    const handle = createHandler({ models: [script(reads(), [propose('pack', 30)]).model], origins: [] });
     const response = await handle(post(shop()), 'a');
     const events = [];
     for await (const e of readEvents(response.body!)) events.push(e);
@@ -130,15 +175,15 @@ describe('agent server', { concurrency: true }, () => {
   });
 
   test('turns away strangers, bad bodies, floods and a missing key', async () => {
-    const status = async (r: Request, h = createHandler({ model: script().model, origins: [], perMinute: 99 })) => (await h(r, 'a')).status;
+    const status = async (r: Request, h = createHandler({ models: [script().model], origins: [], perMinute: 99 })) => (await h(r, 'a')).status;
     assert.equal(await status(post(shop(), { origin: 'https://evil.example' })), 403);
-    assert.equal(await status(new Request('http://local/agent')), 405);
+    assert.equal(await status(new Request('http://local/agent/plan')), 405);
     assert.equal(await status(post('{')), 400);
     assert.equal(await status(post({ ...shop(), extra: 1 })), 400);
     assert.equal(await status(post({ ...shop(), minutesLeft: -1 })), 400);
     assert.equal(await status(post('x'.repeat(30_000))), 400);
-    assert.equal(await status(post(shop()), createHandler({ model: null, origins: [] })), 503);
-    const limited = createHandler({ model: script().model, origins: [], perMinute: 2 });
+    assert.equal(await status(post(shop()), createHandler({ models: [], origins: [] })), 503);
+    const limited = createHandler({ models: [script().model], origins: [], perMinute: 2 });
     // A made-up address in a header does not help.
     const flood = (ip: string) => status(post('{', { 'x-forwarded-for': String(Math.random()) }), (r) => limited(r, ip));
     assert.deepEqual([await flood('a'), await flood('a'), await flood('a')], [400, 400, 429]);
@@ -149,7 +194,7 @@ describe('agent server', { concurrency: true }, () => {
 describe('the app and its agent', { concurrency: true }, () => {
   const settle = () => new Promise((done) => setTimeout(done, 50));
   async function atRisk(agent: AgentClient) {
-    const e = new Evening(0, agent);
+    const e = new Evening(0, agent, testCounter);
     e.countByHand();
     e.changeCount('donat', 5);
     e.confirmCount();
