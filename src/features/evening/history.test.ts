@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { AgentError } from '../agent/protocol.ts';
 import { accountErrors } from '../auth/auth.ts';
 import { Evening } from './evening.ts';
 import { co2Text, dateText, SAMPLE_NIGHTS, suggestMade, totals } from './history.ts';
@@ -25,6 +26,29 @@ async function live() {
 }
 
 describe('history', { concurrency: true }, () => {
+  test('the agent starts again when leaving the page cut it off, but not after another problem', async () => {
+    const saved = async (code: 'offline' | 'quota') => {
+      const e = new Evening(0, async function* () { throw new AgentError(code); }, testCounter);
+      void e.usePhoto(samplePhoto);
+      await settle();
+      e.confirmCount();
+      await settle();
+      assert.deepEqual([e.phase, e.s.run?.error], ['failed', code]);
+      return e.save();
+    };
+    const back = fresh();
+    back.load(await saved('offline'));
+    await settle();
+    assert.equal(back.phase, 'proposal');
+    const full = fresh();
+    full.load(await saved('quota'));
+    await settle();
+    assert.equal(full.phase, 'failed', 'a full quota must not be asked again and again');
+    const server = fresh();
+    server.load(await saved('offline'), false);
+    assert.equal(server.phase, 'failed');
+  });
+
   test('a closed evening is recorded once, and a refund after closing still changes it', async () => {
     const e = await live();
     e.pickBox(1);

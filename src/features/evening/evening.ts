@@ -1141,8 +1141,11 @@ export class Evening {
   load(text: string, resume = true) {
     if (!this.read(text)) return false;
     this.stopWork();
-    // The agent was cut off halfway, so it starts again.
-    if (resume && this.s.run?.status === 'jalan' && !this.closed) void this.think();
+    // The agent was cut off halfway, so it starts again. Leaving a page also breaks
+    // the connection, and the browser may still save that as "offline".
+    const { run } = this.s;
+    const cutOff = run?.status === 'jalan' || (run?.status === 'gagal' && run.error === 'offline');
+    if (resume && cutOff && !this.closed) void this.think();
     else this.changed();
     return true;
   }
