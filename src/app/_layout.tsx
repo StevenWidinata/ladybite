@@ -27,9 +27,9 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 /** The same quiet page the browser shows first, so nothing jumps. */
 function Opening() {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page }}>
+    <View style={{ flex: 1, backgroundColor: colors.cream }}>
       <View style={{ width: '100%', maxWidth: 640, alignSelf: 'center', paddingTop: 72, paddingHorizontal: 16, gap: 8 }}>
-        <T kind="title">Ladybite</T>
+        <T kind="brand">Ladybite</T>
         <T color={colors.muted}>Membuka toko…</T>
         <View style={{ marginTop: 16, height: 230, borderRadius: radius.card, backgroundColor: colors.white }} />
       </View>

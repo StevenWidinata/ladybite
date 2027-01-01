@@ -1,3 +1,6 @@
+Agbalumo: Copyright 2023 The Agbalumo Project Authors (https://github.com/SorkinType/Agbalumo)
+Gantari: see below. Both fonts use the SIL Open Font License 1.1.
+
 Copyright 2022 The Gantari Project Authors (https://github.com/Lafontype/Gantari)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

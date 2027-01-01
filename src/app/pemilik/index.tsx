@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/controls';
-import { AgentSteps, Reasons, Shelf, ShopLog, Tomorrow } from '@/components/evening-parts';
+import { AgentCheck, AgentSteps, Reasons, Shelf, ShopLog, Tomorrow } from '@/components/evening-parts';
 import { Figures, Note, Tally } from '@/components/layout';
 import { Nota } from '@/components/nota';
 import { Shell } from '@/components/shell';
@@ -11,7 +11,7 @@ import { PARTNER, PARTNER_ADDRESS, PARTNER_NOTE, rupiah } from '@/features/eveni
 import type { AgentErrorCode } from '@/features/agent/protocol';
 import { useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
-import { useWide } from '@/theme/use-wide';
+import { useRoomy, useWide } from '@/theme/use-wide';
 
 /** Tonight, one decision at a time. Refunds come first because a buyer is waiting. */
 export default function OwnerTonight() {
@@ -41,6 +41,7 @@ function Proposal() {
   const evening = useEvening();
   const router = useRouter();
   const wide = useWide();
+  const roomy = useRoomy();
   const plan = evening.s.proposal;
   if (!plan) return null;
   const say =
@@ -52,7 +53,7 @@ function Proposal() {
       role="pemilik"
       face={plan.type === 'donate' ? 'mbah' : 'pak'}
       title={say}
-      side={<><Shelf /><AgentSteps /></>}
+      side={<><Shelf />{roomy && <AgentSteps />}</>}
       actions={
         <>
           <Button label={plan.perPack > 1 ? `ACC ${Math.floor(plan.units / plan.perPack)} paket` : `ACC ${plan.units} roti`} onPress={() => evening.approve()} style={wide ? { minWidth: 220 } : { flexGrow: 1 }} />
@@ -61,9 +62,10 @@ function Proposal() {
         </>
       }
     >
+      {!roomy && <AgentCheck />}
       <Nota plan={plan} number={plan.id} time={evening.now} />
       <Reasons plan={plan} />
-      {!wide && <AgentSteps />}
+      {!roomy && evening.s.run?.by === 'aturan' && <AgentSteps />}
     </Shell>
   );
 }

@@ -49,7 +49,7 @@ export default function ShopRules() {
         title="Yang boleh diusulkan"
         help={<Help
           title="Yang boleh diusulkan"
-          text={`Pak Kum hanya mengusulkan cara yang dicentang di sini. ${OFFER_TYPES.pack}: isinya acak dan jenis rotinya tidak disebut. ${OFFER_TYPES.closed}: hanya pelanggan terdaftar yang melihat. ${OFFER_TYPES.donate}: roti diberikan gratis. ${OFFER_TYPES.open}: semua pembeli bisa melihat diskonnya.`}
+          text={`Pak Kum hanya mengusulkan cara yang dicentang di sini. ${OFFER_TYPES.pack}: isinya acak, pembeli hanya tahu roti apa saja yang mungkin ada di dalamnya. ${OFFER_TYPES.closed}: hanya pelanggan terdaftar yang melihat. ${OFFER_TYPES.donate}: roti diberikan gratis. ${OFFER_TYPES.open}: semua pembeli bisa melihat diskonnya.`}
           example={`Malam ini yang dicentang: ${(Object.keys(OFFER_TYPES) as OfferType[]).filter((t) => types[t]).map((t) => OFFER_TYPES[t]).join(', ') || 'belum ada'}.`}
         />}
       >

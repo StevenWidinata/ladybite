@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { rupiah, type Plan, type Product } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
-import { colors } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 
 import { Button, Stepper } from './controls';
 import { Icon } from './icon';
@@ -38,11 +38,12 @@ export function Shelf() {
     if (!counted) return rupiah(p.price);
     const units = evening.unitsOf(p);
     const n = (status: string) => units.filter((u) => u === status).length;
+    const left = units.length - n('sold');
     if (!units.length) return 'Tidak dihitung malam ini';
     if (!p.fit) return 'Tidak layak dijual';
-    if (n('risk')) return `${n('risk')} berisiko sisa`;
-    if (n('offer')) return `${n('offer')} ditawarkan`;
-    if (n('donate')) return `${n('donate')} untuk donasi`;
+    if (n('risk')) return `${n('risk')} dari ${left} berisiko sisa`;
+    if (n('offer')) return `${n('offer')} dari ${left} ditawarkan`;
+    if (n('donate')) return `${n('donate')} dari ${left} untuk donasi`;
     return n('base') ? 'Diperkirakan laku' : 'Habis';
   };
   return (
@@ -52,12 +53,22 @@ export function Shelf() {
           const units = evening.unitsOf(p);
           return (
             <BreadRow key={p.id} product={p} note={describe(p)}>
-              {!counted ? <T kind="strong">{p.made}</T> : !!units.length && <Tally n={units.filter((u) => u !== 'sold').length} />}
+              {!counted ? <T kind="strong">{p.made}</T> : !!units.length && <TallyCount n={units.filter((u) => u !== 'sold').length} />}
             </BreadRow>
           );
         })}
       </List>
     </Block>
+  );
+}
+
+/** The shop's own way of counting, with the number for who reads that faster. */
+function TallyCount({ n }: { n: number }) {
+  return (
+    <View style={s.count}>
+      <Tally n={n} />
+      {n > 0 && <T kind="strong" aria-hidden style={s.number}>{n}</T>}
+    </View>
   );
 }
 
@@ -86,6 +97,30 @@ export function Reasons({ plan }: { plan: Plan & { why?: string } }) {
         ))}
       </View>
     </Block>
+  );
+}
+
+/** What the agent looked at before it suggested this, in one line that opens. */
+export function AgentCheck() {
+  const { run } = useEvening().s;
+  const [open, setOpen] = useState(false);
+  if (run?.by !== 'ai') return null;
+  const checks = new Set(run.steps.map((step) => step.tool).filter((tool) => tool !== 'propose_plan')).size;
+  if (!checks) return null;
+  return (
+    <View style={{ gap: 16 }}>
+      <Pressable
+        role="button"
+        aria-expanded={open}
+        onPress={() => setOpen(!open)}
+        style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [s.check, (hovered || pressed) && { backgroundColor: colors.softDark }]}
+      >
+        <Icon name="check" size={20} color={colors.leaf} />
+        <T style={{ flex: 1 }}>Pak Kum mengecek {checks} hal dulu</T>
+        <T kind="label" color={colors.leaf}>{open ? 'Tutup' : 'Lihat'}</T>
+      </Pressable>
+      {open && <AgentSteps />}
+    </View>
   );
 }
 
@@ -165,6 +200,9 @@ export function Tomorrow() {
 const s = StyleSheet.create({
   bread: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 4, minHeight: 44 },
   breadName: { flexDirection: 'row', alignItems: 'center', gap: 12, flexGrow: 1, flexShrink: 1, flexBasis: 156 },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  number: { minWidth: 20, textAlign: 'right' },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: radius.control, backgroundColor: colors.soft },
   reason: { flexDirection: 'row', gap: 10 },
   waiting: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   link: { alignSelf: 'flex-start', marginLeft: -12 },

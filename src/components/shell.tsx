@@ -65,6 +65,8 @@ export function Shell({ role, title, face, actions, side, children }: Props) {
   const roomy = useRoomy();
   const insets = useSafeAreaInsets();
   const { account } = useAccount();
+  // Buyers choose bread, the shop works against the clock. So they do not look the same.
+  const warm = role !== 'pemilik' && role !== 'staf';
 
   // Only for convenience. The server refuses the other roles anyway.
   if (account && role && !mayOpen(account.role, role)) return <Redirect href={`/${account.role}`} />;
@@ -74,12 +76,12 @@ export function Shell({ role, title, face, actions, side, children }: Props) {
       <KumHead face={face} />
       <T kind="heading" role="heading" aria-level={1} style={{ flex: 1 }}>{title}</T>
     </View>
-  ) : <T kind="title" role="heading" aria-level={1}>{title}</T>;
+  ) : <T kind={warm ? 'brand' : 'title'} role="heading" aria-level={1}>{title}</T>;
 
   return (
-    <View style={[s.app, wide && { flexDirection: 'row' }]}>
+    <View style={[s.app, warm && { backgroundColor: colors.cream }, wide && { flexDirection: 'row' }]}>
       {wide ? <SideMenu role={role} /> : (
-        <View style={[s.top, { paddingTop: insets.top + 10 }]}><ClosingTime /><RoleSwitch role={role} /></View>
+        <View style={[s.top, { paddingTop: insets.top + 10 }]}>{!role && <Brand />}<ClosingTime /><RoleSwitch role={role} /></View>
       )}
       <View style={{ flex: 1 }}>
         <View style={{ flex: 1 }}>
@@ -100,6 +102,8 @@ export function Shell({ role, title, face, actions, side, children }: Props) {
     </View>
   );
 }
+
+const Brand = () => <T kind="brand" style={s.brand}>Ladybite</T>;
 
 function ConnectionNotice() {
   const { offline } = useAccount();
@@ -191,7 +195,7 @@ function SideMenu({ role }: { role?: Role }) {
   return (
     <View style={s.side}>
       <View style={{ gap: 2 }}>
-        <T kind="heading">Ladybite</T>
+        <Brand />
         <T kind="small">{SHOP}</T>
       </View>
       <View style={{ flexDirection: 'row' }}><ClosingTime /></View>
@@ -226,6 +230,7 @@ function SideTabs({ role }: { role: Role }) {
 const s = StyleSheet.create({
   app: { flex: 1, backgroundColor: colors.page },
   top: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingBottom: 8, minHeight: 60, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  brand: { fontSize: 26, lineHeight: 32 },
   switch: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.control, backgroundColor: colors.soft },
   page: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, width: '100%', maxWidth: 640, alignSelf: 'center' },
   desk: { paddingHorizontal: 32, paddingTop: 32, paddingBottom: 48, gap: 32, maxWidth: 744 },
