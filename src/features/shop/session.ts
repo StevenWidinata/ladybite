@@ -2,6 +2,7 @@
 import { AppState } from 'react-native';
 
 import type { AuthClient, AuthProblem } from '@/features/auth/auth';
+import { askTwice } from '@/features/agent/ask-twice';
 import { shrink } from '@/features/agent/client';
 import { AgentError, type CountAnswer, type CountClient } from '@/features/agent/protocol';
 
@@ -16,7 +17,8 @@ const LOOK_EVERY = 20_000;
 
 const count: CountClient = async (photo, breads, signal) => {
   try {
-    return await askShop<CountAnswer>({ do: 'count', photo: await shrink(photo), breads }, signal);
+    const request = { do: 'count', photo: await shrink(photo), breads };
+    return await askTwice((s) => askShop<CountAnswer>(request, s), signal);
   } catch (error) {
     if (error instanceof AgentError) throw error;
     const problem = error instanceof OnlineError ? error.problem : 'server';

@@ -1,8 +1,9 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { fetch } from 'expo/fetch';
 
+import { askTwice } from './ask-twice.ts';
 import { readEvents } from './events.ts';
 import { AgentError, type AgentClient, type CountAnswer, type CountClient, type CountRequest, type PhotoToCount } from './protocol.ts';
+import { send, sendApart } from './send.ts';
 
 /** Only the address is public. The AI key stays on the server. */
 const supabase = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -10,16 +11,11 @@ const base = (process.env.EXPO_PUBLIC_AGENT_URL || (supabase ? `${supabase}/func
 /** Big enough to tell breads apart, small enough for a slow connection. */
 const PHOTO_SIDE = 1280;
 
-async function post(path: string, body: unknown, signal: AbortSignal) {
+async function post(path: string, body: unknown, signal: AbortSignal, again: boolean) {
   if (!base) throw new AgentError('setup');
   let response;
   try {
-    response = await fetch(`${base}/${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal,
-    });
+    response = await (again ? sendApart : send)(`${base}/${path}`, JSON.stringify(body), signal);
   } catch {
     throw new AgentError('offline');
   }
@@ -30,7 +26,7 @@ async function post(path: string, body: unknown, signal: AbortSignal) {
 }
 
 export const agentClient: AgentClient = async function* (shop, signal) {
-  const response = await post('plan', shop, signal);
+  const response = await askTwice((s, again) => post('plan', shop, s, again), signal);
   if (!response.body) throw new AgentError('invalid');
   yield* readEvents(response.body);
 };
@@ -49,6 +45,5 @@ export async function shrink(photo: PhotoToCount) {
 
 export const countClient: CountClient = async (photo, breads, signal) => {
   const request: CountRequest = { photo: await shrink(photo), breads };
-  const response = await post('count', request, signal);
-  return await response.json() as CountAnswer;
+  return askTwice(async (s, again) => await (await post('count', request, s, again)).json() as CountAnswer, signal);
 };

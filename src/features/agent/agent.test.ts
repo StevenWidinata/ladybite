@@ -7,6 +7,7 @@ import { countPhoto } from '../../../supabase/functions/agent/count.ts';
 import { createHandler } from '../../../supabase/functions/agent/handler.ts';
 import { Evening } from '../evening/evening.ts';
 import { testCounter } from '../evening/test-agent.ts';
+import { askTwice } from './ask-twice.ts';
 import { readEvents } from './events.ts';
 import { AgentError, type AgentClient, type AgentEvent, type ShopSnapshot } from './protocol.ts';
 
@@ -189,6 +190,41 @@ describe('agent server', { concurrency: true }, () => {
     const flood = (ip: string) => status(post('{', { 'x-forwarded-for': String(Math.random()) }), (r) => limited(r, ip));
     assert.deepEqual([await flood('a'), await flood('a'), await flood('a')], [400, 400, 429]);
     assert.equal(await flood('b'), 400);
+  });
+});
+
+describe('lost answers', { concurrency: true }, () => {
+  const never = (signal: AbortSignal) => new Promise<string>((_, fail) => { signal.addEventListener('abort', () => fail(new AgentError('offline'))); });
+  const after = (ms: number, answer: string) => new Promise<string>((done) => { setTimeout(() => done(answer), ms); });
+
+  test('a lost answer is asked for once more, and the lost request ends', async () => {
+    const signals: AbortSignal[] = [];
+    const answer = await askTwice((s, again) => { signals.push(s); return again ? after(5, 'second') : never(s); }, new AbortController().signal, 20);
+    assert.equal(answer, 'second');
+    assert.deepEqual(signals.map((s) => s.aborted), [true, false]);
+  });
+
+  test('a quick answer or a quick failure is asked for only once', async () => {
+    let asked = 0;
+    assert.equal(await askTwice(() => { asked++; return after(1, 'first'); }, new AbortController().signal, 40), 'first');
+    await assert.rejects(askTwice(() => { asked++; return Promise.reject(new AgentError('quota')); }, new AbortController().signal, 40), { code: 'quota' });
+    await after(60, '');
+    assert.equal(asked, 2);
+  });
+
+  test('a slow first answer still counts when the second try fails', async () => {
+    let asked = 0;
+    assert.equal(await askTwice(() => ++asked === 1 ? after(60, 'first') : Promise.reject(new AgentError('quota')), new AbortController().signal, 20), 'first');
+    assert.equal(asked, 2);
+  });
+
+  test('stopping ends both requests', async () => {
+    const stop = new AbortController();
+    const signals: AbortSignal[] = [];
+    const waiting = askTwice((s) => { signals.push(s); return never(s); }, stop.signal, 10);
+    setTimeout(() => stop.abort(), 40);
+    await assert.rejects(waiting, { code: 'offline' });
+    assert.deepEqual(signals.map((s) => s.aborted), [true, true]);
   });
 });
 
