@@ -2,6 +2,7 @@ import type { CameraView } from 'expo-camera';
 import { useRef, useState, type ReactNode } from 'react';
 import { Image, useWindowDimensions, View } from 'react-native';
 
+import { useBackButton } from '@/features/camera/use-back-button';
 import type { Photo } from '@/features/evening/evening';
 import { useEvening } from '@/features/evening/use-evening';
 import { colors, radius } from '@/theme/tokens';
@@ -23,6 +24,7 @@ export function ShelfCamera({ side }: { side: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const main = wide ? { minWidth: 220 } : { flex: 1 };
+  useBackButton(true, () => photo ? setPhoto(null) : evening.closeCamera());
 
   const shoot = async () => {
     if (busy.current) return;

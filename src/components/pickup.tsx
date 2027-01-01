@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { useBackButton } from '@/features/camera/use-back-button';
 import { boxNames, rupiah } from '@/features/evening/evening';
 import { useAccount, useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
@@ -20,6 +21,7 @@ export function Pickup() {
   const [code, setCode] = useState('');
   const scanning = evening.s.camera === 'pickup';
   const last = useRef({ data: '', at: 0 });
+  useBackButton(scanning, () => evening.closeCamera());
 
   const scan = () => {
     last.current = { data: '', at: 0 };
