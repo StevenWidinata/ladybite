@@ -12,6 +12,8 @@ export const colors = {
   ink: '#1c211d',
   muted: '#5a625b',
   page: '#f4f6f1',
+  /** The page for buyers, warm like the download page. The shop's own screens stay calm. */
+  cream: '#fff6e3',
   white: '#ffffff',
   /** Quiet buttons and anything that can be pressed but is not the main step. */
   soft: '#e8ece4',
@@ -34,11 +36,15 @@ export const colors = {
 // Until the font arrives, browsers show the sans serif of the device.
 const family = (name: string) => (Platform.OS === 'web' ? `${name}, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` : name);
 
-/** Gantari: a sans serif of normal width from an Indonesian foundry. One family, three weights. */
+/**
+ * Gantari: a sans serif of normal width from an Indonesian foundry. One family, three weights.
+ * Agbalumo is only for the name Ladybite and for the titles buyers see.
+ */
 export const fonts = {
   body: family('Gantari_400Regular'),
   strong: family('Gantari_600SemiBold'),
   bold: family('Gantari_700Bold'),
+  brand: family('Agbalumo_400Regular'),
 } as const;
 
 export const radius = { control: 12, card: 16 } as const;

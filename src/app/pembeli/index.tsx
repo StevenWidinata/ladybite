@@ -90,7 +90,11 @@ function Packs({ offer }: { offer: Offer }) {
         <T kind="title" color={colors.leafDark}>{rupiah(offer.price)} per kotak</T>
         <T>Biasanya <Old value={offer.normalPrice} />{!!left && `, tinggal ${left} kotak`}</T>
       </View>
-      <T>Isinya {offer.perPack} roti pilihan hari ini. Jenisnya rahasia sampai kamu buka di toko. Pilih nomormu.</T>
+      <T>Isinya {offer.perPack} roti pilihan hari ini. Isi tiap kotak rahasia sampai kamu buka di toko. Pilih nomormu.</T>
+      <Note>
+        <T>Bisa berisi {listed(evening.mayContain)}.</T>
+        <T kind="strong">Punya alergi? Tanya staf dulu sebelum memesan.</T>
+      </Note>
       <View role="group" accessibilityLabel="Kotak kejutan" style={s.boxes}>
         {boxes.map((box) => <BoxChoice key={box.no} box={box} width={wide ? 104 : 84} />)}
       </View>
@@ -150,6 +154,10 @@ function Breads({ offer }: { offer: Offer }) {
     </List>
   );
 }
+
+/** "Donat", "Donat atau Bolu", "Donat, Bolu, atau Pai". */
+const listed = (names: string[]) =>
+  names.length < 3 ? names.join(' atau ') : `${names.slice(0, -1).join(', ')}, atau ${names.at(-1)}`;
 
 const Old = ({ value }: { value: number }) => (
   <T kind="small" style={{ textDecorationLine: 'line-through' }}>{rupiah(value)}</T>

@@ -150,7 +150,7 @@ export const SHOP = 'Toko Roti Kenanga';
 export const PARTNER_ADDRESS = 'Jl. Melati Ujung No. 7, Bogor';
 export const PARTNER_NOTE = 'Alamat rekaan untuk demo';
 export const OFFER_NOTES: Record<OfferType, string> = {
-  pack: 'Isi acak, jenis roti tidak disebut',
+  pack: 'Isi acak, pembeli hanya tahu kemungkinannya',
   closed: 'Hanya pelanggan terdaftar',
   donate: `Ke ${PARTNER}`,
   open: 'Terlihat semua pembeli',
@@ -332,6 +332,17 @@ export class Evening {
     if (!offer) return 0;
     return sum(Object.entries(this.s.cart), ([id, qty]) =>
       qty * (id === 'pack' ? offer.price : this.offerPrice(offer, id)));
+  }
+  /** Money in when everything in the plan sells. Loose bread that fills no box is not in the offer's price. */
+  moneyIn(plan: Plan) {
+    if (plan.type === 'donate') return 0;
+    if (plan.type === 'pack') return Math.floor(plan.units / plan.perPack) * plan.price;
+    return sum(plan.items, (i) => i.qty * this.discounted(this.product(i.id), plan.discount));
+  }
+  /** Every bread a surprise box may hold. It never shrinks, because that would give away the last boxes. */
+  get mayContain() {
+    const offer = this.s.offer;
+    return offer?.type === 'pack' ? offer.items.map((i) => this.product(i.id).name) : [];
   }
   get phase(): Phase {
     const { count, run, proposal, offer, donation } = this.s;

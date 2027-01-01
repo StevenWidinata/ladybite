@@ -28,6 +28,10 @@ export default function ChooseRole() {
   const hello = [names.slice(0, 2).join(' '), names[0]].find((n) => n && n.length <= 10);
   const shown = roles.filter((r) => !account || mayOpen(account.role, r.role))
     .sort((a, b) => Number(b.role === account?.role) - Number(a.role === account?.role));
+  const doors = [
+    { title: 'Saya mau beli roti', rows: shown.filter((r) => r.role === 'pembeli') },
+    { title: 'Saya dari toko', rows: shown.filter((r) => r.role !== 'pembeli') },
+  ].filter((door) => door.rows.length);
   return (
     <Shell
       face="pak"
@@ -40,21 +44,23 @@ export default function ChooseRole() {
           <Button kind="pale" label="Coba lagi" onPress={() => void enterShop().catch(() => {})} style={{ marginTop: 8, alignSelf: 'flex-start' }} />
         </Note>
       )}
-      <Block title={account ? 'Buka sebagai' : 'Coba sebagai siapa?'}>
-        <List>
-          {shown.map(({ role, name, job, icon }) => (
-            <Pressable key={role} role="link" onPress={() => router.replace(`/${role}`)} style={({ pressed }) => [st.role, pressed && { opacity: 0.6 }]}>
-              <View style={st.icon}><Icon name={icon} color={colors.leafDark} /></View>
-              <View style={{ flex: 1 }}>
-                <T kind="strong">{name}</T>
-                <T kind="small">{job}</T>
-                {role === 'pembeli' && newOffer && <T kind="label" color={colors.leaf}>Ada roti murah malam ini</T>}
-              </View>
-              <Icon name="next" size={20} color={colors.muted} />
-            </Pressable>
-          ))}
-        </List>
-      </Block>
+      {doors.map((door) => (
+        <Block key={door.title} title={account ? 'Buka sebagai' : door.title}>
+          <List>
+            {door.rows.map(({ role, name, job, icon }) => (
+              <Pressable key={role} role="link" onPress={() => router.replace(`/${role}`)} style={({ pressed }) => [st.role, pressed && { opacity: 0.6 }]}>
+                <View style={st.icon}><Icon name={icon} color={colors.leafDark} /></View>
+                <View style={{ flex: 1 }}>
+                  <T kind="strong">{name}</T>
+                  <T kind="small">{job}</T>
+                  {role === 'pembeli' && newOffer && <T kind="label" color={colors.leaf}>Ada roti murah malam ini</T>}
+                </View>
+                <Icon name="next" size={20} color={colors.muted} />
+              </Pressable>
+            ))}
+          </List>
+        </Block>
+      ))}
       <Block title={account || unreachable ? 'Akun' : 'Punya akun?'}>
         {account || unreachable ? (
           <View style={{ gap: 8, alignItems: 'flex-start' }}>

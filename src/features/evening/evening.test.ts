@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { Evening, rupiah } from './evening.ts';
+import { Evening, rupiah, type OfferType } from './evening.ts';
 import { darkPhoto, samplePhoto, testAgent, testCounter } from './test-agent.ts';
 
 const settle = () => new Promise((done) => setTimeout(done, 400));
@@ -48,6 +48,31 @@ describe('evening', { concurrency: true }, () => {
     e.approveAdvice();
     assert.equal(e.product('croissant').made, 21);
     e.activeProducts.forEach((p) => assert.equal(e.unitsOf(p).length, p.count));
+  });
+
+  test('money in when a plan sells out: only whole boxes count, and a donation brings none', async () => {
+    const e = await counted();
+    const plan = e.s.proposal;
+    assert.ok(plan);
+    const money = (type: OfferType, units: number) => {
+      e.editProposal(type, 30, units);
+      return e.moneyIn(e.s.proposal!);
+    };
+    assert.equal(money('pack', 15), 5 * e.s.proposal!.price);
+    assert.equal(money('pack', 14), 4 * e.s.proposal!.price, 'two loose breads do not make a box');
+    assert.equal(money('closed', 15), e.s.proposal!.items.reduce((t, i) => t + i.qty * e.discounted(e.product(i.id), 30), 0));
+    assert.equal(money('donate', 15), 0);
+  });
+
+  test('a surprise box names every bread it may hold, also when some are gone', async () => {
+    const e = await counted();
+    assert.deepEqual(e.mayContain, []);
+    e.approve();
+    const all = ['Roti sobek', 'Croissant', 'Donat', 'Roti cokelat'];
+    assert.deepEqual(e.mayContain, all);
+    e.changeCart('pack', 4);
+    assert.ok(e.placeOrder());
+    assert.deepEqual(e.mayContain, all, 'the last box is not given away');
   });
 
   test('buyer orders, pays, gets a refund, cancels, and a code works only once', async () => {
