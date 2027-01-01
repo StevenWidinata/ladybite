@@ -50,6 +50,12 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.8"
+    },
+    "react-native-svg": {
+      "css-select": "^7.0.0"
+    },
     "react-native-gesture-handler": "~3.3.0",
     "react-native-reanimated": "4.7.1",
     "react-native-worklets": "0.13.3"
