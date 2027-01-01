@@ -105,7 +105,7 @@ export function AgentCheck() {
   const { run } = useEvening().s;
   const [open, setOpen] = useState(false);
   if (run?.by !== 'ai') return null;
-  const checks = new Set(run.steps.map((step) => step.tool).filter((tool) => tool !== 'propose_plan')).size;
+  const checks = new Set(run.steps.filter((step) => !step.rejected && step.tool !== 'propose_plan').map((step) => step.tool)).size;
   if (!checks) return null;
   return (
     <View style={{ gap: 16 }}>
