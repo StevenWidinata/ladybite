@@ -1,5 +1,6 @@
 import { Asset } from 'expo-asset';
 import { launchImageLibraryAsync } from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 import type { Photo } from '@/features/evening/evening';
 
@@ -12,7 +13,13 @@ export const sampleShelf = shelf;
 export async function samplePhoto(tooDark: boolean): Promise<Photo> {
   const asset = Asset.fromModule(tooDark ? dark : shelf);
   await asset.downloadAsync();
-  return { uri: asset.localUri ?? asset.uri, width: asset.width ?? 940, height: asset.height ?? 480 };
+  let uri = asset.localUri ?? asset.uri;
+  // An installed Android app only gives the name of its built-in picture. The photo tools need a real file.
+  if (!uri.includes(':') && Platform.OS === 'android') {
+    const file = await Asset.fromURI(`file:///android_res/drawable/${uri}.${asset.type}`).downloadAsync();
+    uri = file.localUri ?? file.uri;
+  }
+  return { uri, width: asset.width ?? 940, height: asset.height ?? 480 };
 }
 
 /** Null when nothing was chosen. */
