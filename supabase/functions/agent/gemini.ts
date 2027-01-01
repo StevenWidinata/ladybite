@@ -92,7 +92,7 @@ function retell(input: ModelStep[]): ModelStep[] {
   });
 }
 
-const DEFAULT_MODELS = 'gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-3.5-flash-lite';
+const DEFAULT_MODELS = 'gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite';
 
 /** Best first. Empty while there is no key. */
 export const geminis = (apiKey?: string, names?: string): Model[] =>

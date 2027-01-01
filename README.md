@@ -119,7 +119,7 @@ Ladybite adalah aplikasi HP untuk Android dan iPhone dari satu basis kode, dan b
 | *Server* | Vercel Functions untuk web dan agen mode demo, Supabase Edge Functions untuk toko bersama |
 | Basis data, login, dan kabar langsung | Supabase (PostgreSQL, Auth, Realtime) |
 | Validasi data | Zod |
-| Agen AI | Gemini 3 Flash lewat Interactions API, dengan Gemini 3.1 Flash-Lite dan 3.5 Flash-Lite sebagai cadangan |
+| Agen AI | Gemini 3 Flash lewat Interactions API, dengan Gemini 3.5 Flash-Lite dan 3.1 Flash-Lite sebagai cadangan |
 | Pembayaran | Midtrans Sandbox (mode uji, tanpa uang sungguhan) |
 | Pengujian dan pembuatan APK | GitHub Actions |
 
