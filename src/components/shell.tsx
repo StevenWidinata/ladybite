@@ -1,10 +1,10 @@
-import { Redirect, usePathname, useRouter, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
+import { Redirect, useFocusEffect, usePathname, useRouter, type Href } from 'expo-router';
+import { useCallback, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SHOP } from '@/features/evening/evening';
-import { useAccount, useEvening } from '@/features/evening/use-evening';
+import { retryShop, useAccount, useEvening } from '@/features/evening/use-evening';
 import { colors, radius } from '@/theme/tokens';
 import { useRoomy, useWide } from '@/theme/use-wide';
 
@@ -18,6 +18,7 @@ import { Toast } from './toast';
 export type Role = 'pemilik' | 'staf' | 'pembeli';
 /** The owner can also stand in for staff. */
 export const mayOpen = (mine: Role, role: Role) => mine === role || (mine === 'pemilik' && role === 'staf');
+const openTo: Record<Role, string> = { pemilik: 'pemilik', staf: 'staf dan pemilik', pembeli: 'pembeli' };
 
 type Tab = {
   href: Href & string;
@@ -69,7 +70,7 @@ export function Shell({ role, title, face, actions, side, children }: Props) {
   const warm = role !== 'pemilik' && role !== 'staf';
 
   // Only for convenience. The server refuses the other roles anyway.
-  if (account && role && !mayOpen(account.role, role)) return <Redirect href={`/${account.role}`} />;
+  if (account && role && !mayOpen(account.role, role)) return <WrongRole mine={account.role} role={role} />;
 
   const heading = face ? (
     <View style={s.speech}>
@@ -87,6 +88,7 @@ export function Shell({ role, title, face, actions, side, children }: Props) {
         <View style={{ flex: 1 }}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, wide && s.desk, wide && roomy && !!side && s.deskRoomy]}>
             <View role="main" style={[s.work, wide && roomy && !!side && { flex: 1 }]}>
+              <DemoNotice role={role} />
               {heading}
               <ConnectionNotice />
               <OfferNotice role={role} />
@@ -104,6 +106,34 @@ export function Shell({ role, title, face, actions, side, children }: Props) {
 }
 
 const Brand = () => <T kind="brand" style={s.brand}>Ladybite</T>;
+
+/** Sends an account back to its own pages and says why. */
+function WrongRole({ mine, role }: { mine: Role; role: Role }) {
+  const evening = useEvening();
+  useFocusEffect(useCallback(() => evening.say(`Halaman ini khusus ${openTo[role]}`), [evening, role]));
+  return <Redirect href={`/${mine}`} />;
+}
+
+/** The demo looks like the real shop, but the shop never sees an order made here. */
+function DemoNotice({ role }: { role?: Role }) {
+  const router = useRouter();
+  const path = usePathname();
+  const { account, unreachable } = useAccount();
+  if (!role || account) return null;
+  return (
+    <View style={s.demo}>
+      <T kind="label" color={colors.amberText} style={{ flex: 1, paddingVertical: 8 }}>
+        {unreachable ? 'Tidak tersambung, ini mode demo' : 'Demo, pesanan tidak sampai ke toko'}
+      </T>
+      {/* Only on the first page of a role. Leaving another page would lose what was filled in there. */}
+      {path === `/${role}` && (
+        <Pressable role="button" hitSlop={6} onPress={unreachable ? retryShop : () => router.replace('/masuk')} style={({ pressed }) => [{ paddingHorizontal: 16, paddingVertical: 8 }, pressed && { opacity: 0.6 }]}>
+          <T kind="label" color={colors.leafDark}>{unreachable ? 'Coba lagi' : 'Masuk'}</T>
+        </Pressable>
+      )}
+    </View>
+  );
+}
 
 function ConnectionNotice() {
   const { offline } = useAccount();
@@ -236,6 +266,7 @@ const s = StyleSheet.create({
   desk: { paddingHorizontal: 32, paddingTop: 32, paddingBottom: 48, gap: 32, maxWidth: 744 },
   deskRoomy: { flexDirection: 'row', alignItems: 'flex-start', gap: 40, maxWidth: 1084 },
   work: { gap: 24 },
+  demo: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, borderRadius: radius.control, backgroundColor: colors.amberSoft },
   speech: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   bar: { backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.line },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10, width: '100%', maxWidth: 640, alignSelf: 'center' },

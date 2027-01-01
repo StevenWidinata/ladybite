@@ -76,6 +76,11 @@ export async function enterShop() {
   }
 }
 
+/** The "Coba lagi" buttons. Says so when the shared shop still does not answer. */
+export function retryShop() {
+  enterShop().catch(() => { if (unreachable) demo.say('Masih belum tersambung'); });
+}
+
 export async function leaveShop() {
   unreachable = false;
   show(demo);
