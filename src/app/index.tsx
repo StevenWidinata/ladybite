@@ -7,7 +7,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { Block, List, Note } from '@/components/layout';
 import { mayOpen, Shell, type Role } from '@/components/shell';
 import { T } from '@/components/text';
-import { enterShop, leaveShop, useAccount, useEvening } from '@/features/evening/use-evening';
+import { leaveShop, retryShop, useAccount, useEvening } from '@/features/evening/use-evening';
 import { colors } from '@/theme/tokens';
 import { useWide } from '@/theme/use-wide';
 
@@ -30,7 +30,7 @@ export default function ChooseRole() {
     .sort((a, b) => Number(b.role === account?.role) - Number(a.role === account?.role));
   const doors = [
     { title: 'Saya mau beli roti', rows: shown.filter((r) => r.role === 'pembeli') },
-    { title: 'Saya dari toko', rows: shown.filter((r) => r.role !== 'pembeli') },
+    { title: 'Saya dari toko', note: 'Toko asli hanya bisa dibuka dengan akun dari toko.', rows: shown.filter((r) => r.role !== 'pembeli') },
   ].filter((door) => door.rows.length);
   return (
     <Shell
@@ -41,11 +41,13 @@ export default function ChooseRole() {
       {unreachable && (
         <Note tone="look" title="Toko bersama tidak bisa dihubungi" alert>
           <T>Kamu masih masuk, tapi yang terlihat sekarang mode demo di perangkat ini.</T>
-          <Button kind="pale" label="Coba lagi" onPress={() => void enterShop().catch(() => {})} style={{ marginTop: 8, alignSelf: 'flex-start' }} />
+          <Button kind="pale" label="Coba lagi" onPress={retryShop} style={{ marginTop: 8, alignSelf: 'flex-start' }} />
         </Note>
       )}
+      {!account && !unreachable && <T>Tanpa akun, semua di sini hanya demo. Pesanan tidak sampai ke toko.</T>}
       {doors.map((door) => (
         <Block key={door.title} title={account ? 'Buka sebagai' : door.title}>
+          {!account && door.note && <T color={colors.muted}>{door.note}</T>}
           <List>
             {door.rows.map(({ role, name, job, icon }) => (
               <Pressable key={role} role="link" onPress={() => router.replace(`/${role}`)} style={({ pressed }) => [st.role, pressed && { opacity: 0.6 }]}>
