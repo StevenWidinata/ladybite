@@ -14,7 +14,6 @@
     "test": "node --test src/features/evening/evening.test.ts src/features/evening/breads.test.ts src/features/evening/surprise.test.ts src/features/evening/history.test.ts src/features/agent/agent.test.ts supabase/functions/shop/shop.test.ts"
   },
   "dependencies": {
-    "@expo-google-fonts/agbalumo": "^0.4.1",
     "@expo-google-fonts/gantari": "^0.4.2",
     "@expo/metro-runtime": "~58.0.19",
     "@react-native-async-storage/async-storage": "2.2.0",
